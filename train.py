@@ -1,207 +1,120 @@
-# =============================================================================
-# train.py — Full training pipeline with early stopping & checkpointing
-# =============================================================================
+"""Train the frozen BERT and LSTM model. A stopped run continues after its last full epoch."""
 
-import os
 import logging
+import os
+
 import numpy as np
 import torch
 import torch.nn as nn
-import torch.optim as optim
-from torch.optim.lr_scheduler import ReduceLROnPlateau
 from sklearn.utils.class_weight import compute_class_weight
+from torch.optim.lr_scheduler import ReduceLROnPlateau
 from tqdm import tqdm
 
-from config import *
-from lstm_model import build_model
+import config
+from lstm_model import BertLSTM, trainable_parameters
 
 logger = logging.getLogger(__name__)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Helpers
-# ─────────────────────────────────────────────────────────────────────────────
-
 def get_device():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    logger.info(f"Using device: {device}")
-    return device
+    return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def compute_class_weights(train_df) -> torch.Tensor:
-    """Compute inverse-frequency class weights to handle class imbalance."""
-    labels  = train_df["label"].values
-    classes = np.array([0, 1, 2])
-    weights = compute_class_weight("balanced", classes=classes, y=labels)
-    logger.info(f"Class weights: {dict(zip(['Neg','Neu','Pos'], weights.round(3)))}")
+def best_path(variant):
+    return os.path.join(config.MODEL_DIR, f"best_model_{variant}.pt")
+
+
+def last_path(variant):
+    return os.path.join(config.MODEL_DIR, f"last_{variant}.pt")
+
+
+def save_atomically(state, path):
+    """Write next to the target first, so a crash while saving never destroys the last checkpoint."""
+    torch.save(state, path + ".part")
+    os.replace(path + ".part", path)
+
+
+def class_weights(labels):
+    weights = compute_class_weight("balanced", classes=np.arange(config.NUM_CLASSES), y=labels)
     return torch.tensor(weights, dtype=torch.float)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Training step
-# ─────────────────────────────────────────────────────────────────────────────
-
-def train_epoch(model, loader, optimizer, criterion, device, scaler=None):
-    model.train()
-    total_loss, correct, total = 0.0, 0, 0
-
-    for batch in tqdm(loader, desc="  Train", leave=False):
-        input_ids      = batch["input_ids"].to(device)
-        attention_mask = batch["attention_mask"].to(device)
-        labels         = batch["label"].to(device)
-
-        optimizer.zero_grad()
-
-        if scaler:  # mixed-precision
-            with torch.cuda.amp.autocast():
-                logits, _ = model(input_ids, attention_mask)
-                loss      = criterion(logits, labels)
-            scaler.scale(loss).backward()
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            scaler.step(optimizer)
-            scaler.update()
-        else:
-            logits, _ = model(input_ids, attention_mask)
-            loss      = criterion(logits, labels)
-            loss.backward()
-            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
-            optimizer.step()
-
-        total_loss += loss.item() * labels.size(0)
-        preds       = logits.argmax(dim=-1)
-        correct    += (preds == labels).sum().item()
-        total      += labels.size(0)
-
-    return total_loss / total, correct / total
+def run_epoch(model, loader, criterion, device, optimizer=None, scaler=None):
+    """Train for one epoch, or only measure when there is no optimizer. Returns loss and accuracy."""
+    training = optimizer is not None
+    model.train(training)
+    total_loss = correct = seen = 0
+    with torch.set_grad_enabled(training):
+        for batch in tqdm(loader, desc="train" if training else "validate", leave=False, mininterval=10):
+            labels = batch["label"].to(device)
+            with torch.autocast(device.type, enabled=device.type == "cuda"):
+                logits = model(batch["input_ids"].to(device), batch["attention_mask"].to(device))
+                loss = criterion(logits.float(), labels)
+            if training:
+                optimizer.zero_grad()
+                scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
+                nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+                scaler.step(optimizer)
+                scaler.update()
+            total_loss += loss.item() * len(labels)
+            correct += (logits.argmax(dim=-1) == labels).sum().item()
+            seen += len(labels)
+    return total_loss / seen, correct / seen
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Validation step
-# ─────────────────────────────────────────────────────────────────────────────
-
-@torch.no_grad()
-def evaluate_epoch(model, loader, criterion, device):
-    model.eval()
-    total_loss, correct, total = 0.0, 0, 0
-    all_probs, all_labels = [], []
-
-    for batch in tqdm(loader, desc="  Val  ", leave=False):
-        input_ids      = batch["input_ids"].to(device)
-        attention_mask = batch["attention_mask"].to(device)
-        labels         = batch["label"].to(device)
-
-        logits, probs = model(input_ids, attention_mask)
-        loss = criterion(logits, labels)
-
-        total_loss += loss.item() * labels.size(0)
-        preds       = logits.argmax(dim=-1)
-        correct    += (preds == labels).sum().item()
-        total      += labels.size(0)
-
-        all_probs.append(probs.cpu().numpy())
-        all_labels.append(labels.cpu().numpy())
-
-    all_probs  = np.concatenate(all_probs,  axis=0)   # (N, 3)
-    all_labels = np.concatenate(all_labels, axis=0)   # (N,)
-
-    return total_loss / total, correct / total, all_probs, all_labels
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# Main training loop
-# ─────────────────────────────────────────────────────────────────────────────
-
-def train(train_loader, val_loader, train_df, variant: str = "cls"):
+def train(train_loader, val_loader, train_labels, variant="cls", epochs=config.EPOCHS):
     device = get_device()
-    model  = build_model(variant).to(device)
+    torch.manual_seed(config.RANDOM_SEED)
+    model = BertLSTM(variant).to(device)
+    logger.info("Training on %s, %s trainable parameters", device, f"{trainable_parameters(model):,}")
 
-    # Count trainable parameters
-    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    total_p   = sum(p.numel() for p in model.parameters())
-    logger.info(f"Model parameters — trainable: {trainable:,}  total: {total_p:,}")
-
-    # Loss with class weighting
-    class_weights = compute_class_weights(train_df).to(device)
-    criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=0.1)
-
-    # Optimizer — only update non-frozen params
-    optimizer = optim.AdamW(
-        filter(lambda p: p.requires_grad, model.parameters()),
-        lr=LEARNING_RATE, weight_decay=WEIGHT_DECAY,
+    criterion = nn.CrossEntropyLoss(weight=class_weights(train_labels).to(device), label_smoothing=0.1)
+    optimizer = torch.optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=config.LEARNING_RATE,
+        weight_decay=config.WEIGHT_DECAY,
     )
-    scheduler = ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=2)
-
-    # Mixed precision (if CUDA available)
-    scaler = torch.cuda.amp.GradScaler() if torch.cuda.is_available() else None
-
-    # Checkpointing
-    best_val_loss  = float("inf")
-    patience_count = 0
-    checkpoint_path = os.path.join(MODEL_DIR, f"best_model_{variant}.pt")
-
+    scheduler = ReduceLROnPlateau(optimizer, factor=0.5, patience=2)
+    scaler = torch.amp.GradScaler(device.type, enabled=device.type == "cuda")
+    parts = {"model": model, "optimizer": optimizer, "scheduler": scheduler, "scaler": scaler}
     history = {"train_loss": [], "train_acc": [], "val_loss": [], "val_acc": []}
 
-    logger.info(f"\n{'─'*55}")
-    logger.info(f"  Starting training  |  variant={variant}  |  epochs={EPOCHS}")
-    logger.info(f"{'─'*55}")
+    if os.path.exists(last_path(variant)):
+        saved = torch.load(last_path(variant), map_location=device, weights_only=True)
+        for name, part in parts.items():
+            part.load_state_dict(saved[name])
+        history = saved["history"]
+        logger.info("Continuing after epoch %d", len(history["val_loss"]))
 
-    for epoch in range(1, EPOCHS + 1):
-        logger.info(f"\nEpoch {epoch}/{EPOCHS}")
-
-        train_loss, train_acc = train_epoch(model, train_loader, optimizer, criterion, device, scaler)
-        val_loss, val_acc, val_probs, val_labels = evaluate_epoch(model, val_loader, criterion, device)
-
+    while len(history["val_loss"]) < epochs and not _stalled(history["val_loss"]):
+        train_loss, train_acc = run_epoch(model, train_loader, criterion, device, optimizer, scaler)
+        val_loss, val_acc = run_epoch(model, val_loader, criterion, device)
         scheduler.step(val_loss)
-        current_lr = optimizer.param_groups[0]["lr"]
-
+        improved = val_loss < min(history["val_loss"], default=float("inf"))
+        for name, value in zip(history, (train_loss, train_acc, val_loss, val_acc)):
+            history[name].append(value)
         logger.info(
-            f"  train_loss={train_loss:.4f}  train_acc={train_acc:.4f} | "
-            f"val_loss={val_loss:.4f}  val_acc={val_acc:.4f}  lr={current_lr:.2e}"
+            "Epoch %d: train loss %.4f, validation loss %.4f, validation accuracy %.4f",
+            len(history["val_loss"]), train_loss, val_loss, val_acc,
         )
-
-        history["train_loss"].append(train_loss)
-        history["train_acc"].append(train_acc)
-        history["val_loss"].append(val_loss)
-        history["val_acc"].append(val_acc)
-
-        # Checkpointing
-        if val_loss < best_val_loss:
-            best_val_loss  = val_loss
-            patience_count = 0
-            torch.save({
-                "epoch":        epoch,
-                "model_state":  model.state_dict(),
-                "optimizer":    optimizer.state_dict(),
-                "val_loss":     val_loss,
-                "val_acc":      val_acc,
-                "variant":      variant,
-            }, checkpoint_path)
-            logger.info(f"  ✓ Checkpoint saved (val_loss={val_loss:.4f})")
-        else:
-            patience_count += 1
-            logger.info(f"  No improvement ({patience_count}/{PATIENCE})")
-            if patience_count >= PATIENCE:
-                logger.info("  Early stopping triggered.")
-                break
-
-    logger.info(f"\nBest val_loss: {best_val_loss:.4f} | Checkpoint: {checkpoint_path}")
-    return model, history, checkpoint_path
+        if improved:
+            save_atomically({"model": model.state_dict(), "history": history}, best_path(variant))
+        state = {name: part.state_dict() for name, part in parts.items()}
+        save_atomically({**state, "history": history}, last_path(variant))
+    return history
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# Load checkpoint
-# ─────────────────────────────────────────────────────────────────────────────
+def _stalled(losses):
+    """True when the best epoch is `PATIENCE` or more epochs ago."""
+    return bool(losses) and len(losses) - 1 - int(np.argmin(losses)) >= config.PATIENCE
 
-def load_best_model(variant: str = "cls"):
-    device          = get_device()
-    model           = build_model(variant).to(device)
-    checkpoint_path = os.path.join(MODEL_DIR, f"best_model_{variant}.pt")
 
-    if not os.path.exists(checkpoint_path):
-        raise FileNotFoundError(f"No checkpoint found at {checkpoint_path}")
-
-    ckpt = torch.load(checkpoint_path, map_location=device)
-    model.load_state_dict(ckpt["model_state"])
-    logger.info(f"Loaded model from epoch {ckpt['epoch']} — val_loss={ckpt['val_loss']:.4f}")
-    return model, device
+def load_best_model(variant="cls"):
+    if not os.path.exists(best_path(variant)):
+        raise FileNotFoundError(f"No trained model at {best_path(variant)}. Run with --mode train first.")
+    device = get_device()
+    model = BertLSTM(variant).to(device)
+    saved = torch.load(best_path(variant), map_location=device, weights_only=True)
+    model.load_state_dict(saved["model"])
+    return model, saved["history"], device
