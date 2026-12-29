@@ -1,238 +1,190 @@
-# =============================================================================
-# data_loader.py — Download, parse, and preprocess Amazon Reviews dataset
-# =============================================================================
+"""Download, read, clean and split the Amazon Electronics reviews."""
 
-import os
 import gzip
 import json
 import logging
-import requests
+import os
+import random
+import shutil
+import urllib.request
+
 import numpy as np
 import pandas as pd
-from tqdm import tqdm
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import LabelEncoder
 import torch
-from torch.utils.data import Dataset, DataLoader
-from transformers import BertTokenizer
+from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader, Dataset
+from transformers import AutoTokenizer
 
-from config import *
+import config
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 1. Download
-# ─────────────────────────────────────────────────────────────────────────────
-
 def download_dataset():
-    """Download Amazon Electronics reviews if not already present."""
-    if os.path.exists(RAW_DATA_PATH):
-        logger.info("Raw data already exists — skipping download.")
-        return
+    """Download the reviews. An incomplete file is never left under the final name."""
+    path = config.RAW_DATA_PATH
+    if os.path.exists(path):
+        size = os.path.getsize(path)
+        if size == config.DATASET_BYTES:
+            return
+        raise ValueError(
+            f"{path} has {size:,} bytes, expected {config.DATASET_BYTES:,}. "
+            "Move it away and run again to download a complete copy."
+        )
 
-    logger.info(f"Downloading dataset from {DATASET_URL} ...")
-    response = requests.get(DATASET_URL, stream=True)
-    total = int(response.headers.get("content-length", 0))
+    partial = path + ".part"
+    logger.info("Downloading %s", config.DATASET_URL)
+    with urllib.request.urlopen(config.DATASET_URL, timeout=60) as response, open(partial, "wb") as f:
+        shutil.copyfileobj(response, f, length=1 << 20)
 
-    with open(RAW_DATA_PATH, "wb") as f, tqdm(total=total, unit="B", unit_scale=True) as bar:
-        for chunk in response.iter_content(chunk_size=8192):
-            f.write(chunk)
-            bar.update(len(chunk))
+    size = os.path.getsize(partial)
+    if size != config.DATASET_BYTES:
+        os.remove(partial)
+        raise ValueError(f"The download stopped at {size:,} of {config.DATASET_BYTES:,} bytes.")
+    os.replace(partial, path)
 
-    logger.info(f"Saved to {RAW_DATA_PATH}")
+
+def helpful_ratio(helpful_votes, total_votes):
+    """Share of voters who found the review helpful, or NaN when nobody voted."""
+    if total_votes <= 0:
+        return float("nan")
+    return round(min(helpful_votes / total_votes, 1.0), 4)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. Parse raw JSON-gz
-# ─────────────────────────────────────────────────────────────────────────────
+def _to_record(review):
+    text = review.get("reviewText", "").strip()
+    rating = review.get("overall")
+    if rating is None or len(text) < config.MIN_REVIEW_LEN:
+        return None
+    helpful, total = review.get("helpful", [0, 0])
+    return {
+        "text": text,
+        "rating": int(rating),
+        "helpful_votes": helpful,
+        "total_votes": total,
+        "helpful_ratio": helpful_ratio(helpful, total),
+        "asin": review.get("asin", ""),
+        "reviewer_id": review.get("reviewerID", ""),
+        "timestamp": review.get("unixReviewTime", 0),
+    }
 
-def parse_raw_data(max_samples=MAX_SAMPLES):
-    """
-    Parse gzipped JSON-lines file into a DataFrame.
 
-    Fields extracted:
-        reviewText   : raw review string
-        overall      : star rating (1–5)
-        helpful      : [helpful_votes, total_votes]
-        asin         : product ID
-        reviewerID   : user ID
-        unixReviewTime: timestamp
-    """
+def read_reviews(path=None, max_rows=None, keep=None):
+    """Read reviews from the start of the file. `keep` decides from the raw review what to use."""
     records = []
-    logger.info("Parsing raw JSON …")
-
-    with gzip.open(RAW_DATA_PATH, "rb") as f:
-        for i, line in enumerate(tqdm(f)):
-            if max_samples and i >= max_samples:
+    with gzip.open(path or config.RAW_DATA_PATH, "rb") as f:
+        for i, line in enumerate(f):
+            if max_rows and i >= max_rows:
                 break
-            try:
-                obj = json.loads(line)
-                text = obj.get("reviewText", "").strip()
-                rating = obj.get("overall", None)
-                helpful = obj.get("helpful", [0, 0])
-
-                if not text or rating is None:
-                    continue
-                if len(text) < MIN_REVIEW_LEN:
-                    continue
-
-                helpful_ratio = (helpful[0] / helpful[1]) if helpful[1] > 0 else 0.0
-
-                records.append({
-                    "text": text,
-                    "rating": int(rating),
-                    "helpful_votes": helpful[0],
-                    "total_votes": helpful[1],
-                    "helpful_ratio": round(helpful_ratio, 4),
-                    "asin": obj.get("asin", ""),
-                    "reviewer_id": obj.get("reviewerID", ""),
-                    "timestamp": obj.get("unixReviewTime", 0),
-                })
-            except (json.JSONDecodeError, KeyError):
+            review = json.loads(line)
+            if keep and not keep(review):
                 continue
+            record = _to_record(review)
+            if record:
+                records.append(record)
+    logger.info("Read %s reviews", f"{len(records):,}")
+    return pd.DataFrame(records)
 
-    df = pd.DataFrame(records)
-    logger.info(f"Parsed {len(df):,} valid reviews.")
-    return df
+
+def preprocess(df):
+    """Clean the text and turn stars into a sentiment label."""
+    df = df.copy()
+    df["label"] = df["rating"].map(config.RATING_TO_LABEL).astype(int)
+    df["text"] = clean_text(df["text"])
+    return df[df["text"].str.len() >= config.MIN_REVIEW_LEN].reset_index(drop=True)
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 3. Preprocess
-# ─────────────────────────────────────────────────────────────────────────────
-
-def preprocess(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Clean text and assign sentiment labels.
-
-    Sentiment mapping:
-        1–2 stars  →  Negative (0)
-        3 stars    →  Neutral  (1)
-        4–5 stars  →  Positive (2)
-    """
-    # Map star rating to sentiment label
-    df["label"] = df["rating"].map(RATING_TO_LABEL)
-    df = df.dropna(subset=["label"])
-    df["label"] = df["label"].astype(int)
-
-    # Basic text cleaning
-    df["text"] = (
-        df["text"]
-        .str.replace(r"<[^>]+>", " ", regex=True)   # strip HTML tags
+def clean_text(text):
+    return (
+        text.str.replace(r"<[^>]+>", " ", regex=True)
         .str.replace(r"[^\w\s\.\,\!\?]", " ", regex=True)
         .str.replace(r"\s+", " ", regex=True)
         .str.strip()
     )
 
-    # Remove reviews that became too short after cleaning
-    df = df[df["text"].str.len() >= MIN_REVIEW_LEN].reset_index(drop=True)
 
-    # Log class distribution
-    dist = df["label"].value_counts().sort_index()
-    for idx, name in enumerate(LABEL_NAMES):
-        logger.info(f"  {name:10s}: {dist.get(idx, 0):>8,}")
-
-    return df
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 4. Split
-# ─────────────────────────────────────────────────────────────────────────────
-
-def split_data(df: pd.DataFrame):
-    """Stratified train / val / test split."""
-    train_df, temp_df = train_test_split(
-        df, test_size=(VAL_RATIO + TEST_RATIO),
-        stratify=df["label"], random_state=RANDOM_SEED
+def split_data(df):
+    """Split into train, validation and test, with the same share of each label."""
+    held_out = config.VAL_RATIO + config.TEST_RATIO
+    train_df, rest = train_test_split(
+        df, test_size=held_out, stratify=df["label"], random_state=config.RANDOM_SEED
     )
     val_df, test_df = train_test_split(
-        temp_df, test_size=TEST_RATIO / (VAL_RATIO + TEST_RATIO),
-        stratify=temp_df["label"], random_state=RANDOM_SEED
+        rest,
+        test_size=config.TEST_RATIO / held_out,
+        stratify=rest["label"],
+        random_state=config.RANDOM_SEED,
     )
-
-    logger.info(f"Train: {len(train_df):,}  Val: {len(val_df):,}  Test: {len(test_df):,}")
-    return train_df.reset_index(drop=True), val_df.reset_index(drop=True), test_df.reset_index(drop=True)
+    return tuple(part.reset_index(drop=True) for part in (train_df, val_df, test_df))
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 5. PyTorch Dataset
-# ─────────────────────────────────────────────────────────────────────────────
+def prepare_data():
+    """Return the original train, validation and test reviews for the sentiment models."""
+    if os.path.exists(config.PROCESSED_PATH):
+        df = pd.read_csv(config.PROCESSED_PATH, keep_default_na=False, na_values={"helpful_ratio": [""]})
+    else:
+        download_dataset()
+        df = preprocess(read_reviews(max_rows=config.MAX_SAMPLES))
+        df.to_csv(config.PROCESSED_PATH, index=False)
+    return split_data(df)
+
+
+def choose_users(n_users, seed=config.RANDOM_SEED, path=None):
+    """Pick users at random from the whole file."""
+    with gzip.open(path or config.RAW_DATA_PATH, "rb") as f:
+        users = sorted({json.loads(line)["reviewerID"] for line in f})
+    return set(random.Random(seed).sample(users, min(n_users, len(users))))
+
+
+def load_user_sample(n_users=config.RANK_USERS, seed=config.RANDOM_SEED, path=None):
+    """Return every review of the chosen users, so each user keeps a full history."""
+    users = choose_users(n_users, seed, path)
+    return preprocess(read_reviews(path, keep=lambda review: review["reviewerID"] in users))
+
+
+def split_by_time(df, test_fraction=config.RANK_TEST_FRACTION):
+    """Hold out the latest reviews of each user: the last part for test, the part before for validation."""
+    df = df.sort_values(["reviewer_id", "timestamp", "asin"]).reset_index(drop=True)
+    by_user = df.groupby("reviewer_id")
+    from_end = by_user.cumcount(ascending=False)
+    held_out = np.maximum(1, (by_user["asin"].transform("size") * test_fraction).astype(int))
+    test = from_end < held_out
+    val = ~test & (from_end < 2 * held_out)
+    return tuple(df[mask].reset_index(drop=True) for mask in (~(test | val), val, test))
+
 
 class ReviewDataset(Dataset):
-    """
-    Tokenises review text with BERT tokenizer and returns:
-        input_ids       : (seq_len,)
-        attention_mask  : (seq_len,)
-        label           : scalar int
-        helpful_ratio   : scalar float  (used by fuzzy system)
-        asin            : str           (product identifier)
-        reviewer_id     : str
-    """
+    """Tokenised reviews for the original frozen BERT and LSTM model."""
 
-    def __init__(self, df: pd.DataFrame, tokenizer: BertTokenizer, max_len: int = BERT_MAX_LEN):
-        self.df        = df.reset_index(drop=True)
+    def __init__(self, df, tokenizer, max_len=config.BERT_MAX_LEN):
+        self.texts = df["text"].tolist()
+        self.labels = df["label"].tolist()
         self.tokenizer = tokenizer
-        self.max_len   = max_len
+        self.max_len = max_len
 
     def __len__(self):
-        return len(self.df)
+        return len(self.texts)
 
-    def __getitem__(self, idx):
-        row  = self.df.iloc[idx]
-        text = str(row["text"])
-
-        encoding = self.tokenizer(
-            text,
+    def __getitem__(self, i):
+        tokens = self.tokenizer(
+            self.texts[i],
             max_length=self.max_len,
             padding="max_length",
             truncation=True,
             return_tensors="pt",
         )
-
         return {
-            "input_ids":      encoding["input_ids"].squeeze(0),        # (max_len,)
-            "attention_mask": encoding["attention_mask"].squeeze(0),   # (max_len,)
-            "label":          torch.tensor(row["label"], dtype=torch.long),
-            "helpful_ratio":  torch.tensor(row["helpful_ratio"], dtype=torch.float),
-            "asin":           row["asin"],
-            "reviewer_id":    row["reviewer_id"],
+            "input_ids": tokens["input_ids"].squeeze(0),
+            "attention_mask": tokens["attention_mask"].squeeze(0),
+            "label": torch.tensor(self.labels[i], dtype=torch.long),
         }
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 6. DataLoaders factory
-# ─────────────────────────────────────────────────────────────────────────────
-
-def get_dataloaders(train_df, val_df, test_df):
-    tokenizer = BertTokenizer.from_pretrained(BERT_MODEL_NAME)
-
-    train_ds = ReviewDataset(train_df, tokenizer)
-    val_ds   = ReviewDataset(val_df,   tokenizer)
-    test_ds  = ReviewDataset(test_df,  tokenizer)
-
-    train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True,  num_workers=2, pin_memory=True)
-    val_loader   = DataLoader(val_ds,   batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True)
-    test_loader  = DataLoader(test_ds,  batch_size=BATCH_SIZE, shuffle=False, num_workers=2, pin_memory=True)
-
-    return train_loader, val_loader, test_loader, tokenizer
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 7. Full pipeline helper
-# ─────────────────────────────────────────────────────────────────────────────
-
-def prepare_data():
-    """End-to-end: download → parse → preprocess → split → save."""
-    if os.path.exists(PROCESSED_PATH):
-        logger.info("Processed data found — loading from cache.")
-        df = pd.read_csv(PROCESSED_PATH)
-    else:
-        download_dataset()
-        df = parse_raw_data()
-        df = preprocess(df)
-        df.to_csv(PROCESSED_PATH, index=False)
-        logger.info(f"Saved processed data → {PROCESSED_PATH}")
-
-    train_df, val_df, test_df = split_data(df)
-    return train_df, val_df, test_df, df
+def make_loader(df, shuffle=False):
+    tokenizer = AutoTokenizer.from_pretrained(config.BERT_MODEL_NAME)
+    return DataLoader(
+        ReviewDataset(df, tokenizer),
+        batch_size=config.BATCH_SIZE,
+        shuffle=shuffle,
+        pin_memory=torch.cuda.is_available(),
+    )
