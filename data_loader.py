@@ -126,7 +126,20 @@ def prepare_data():
         download_dataset()
         df = preprocess(read_reviews(max_rows=config.MAX_SAMPLES))
         df.to_csv(config.PROCESSED_PATH, index=False)
-    return split_data(df)
+    train_df, val_df, test_df = split_data(df)
+    return drop_copies(train_df, pd.concat([val_df, test_df])), val_df, test_df
+
+
+def _start_of_text(text):
+    """The first 120 letters and digits. Copies often differ only in case, punctuation or the ending."""
+    return text.str.lower().str.replace(r"[^a-z0-9]+", " ", regex=True).str.strip().str.slice(0, 120)
+
+
+def drop_copies(train_df, held_out_df):
+    """Remove repeated training reviews and those that also appear in the held-out reviews."""
+    starts = _start_of_text(train_df["text"])
+    copies = starts.duplicated() | starts.isin(set(_start_of_text(held_out_df["text"])))
+    return train_df[~copies].reset_index(drop=True)
 
 
 def choose_users(n_users, seed=config.RANDOM_SEED, path=None):

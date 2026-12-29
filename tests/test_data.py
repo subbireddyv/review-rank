@@ -69,11 +69,17 @@ def test_no_votes_is_unknown_not_zero():
 
 def test_unknown_votes_survive_the_saved_file(dataset, monkeypatch, tmp_path):
     monkeypatch.setattr(config, "PROCESSED_PATH", str(tmp_path / "processed.csv"))
-    first = pd.concat(data_loader.prepare_data())
-    again = pd.concat(data_loader.prepare_data())
+    first = pd.concat(data_loader.prepare_data(), ignore_index=True)
+    again = pd.concat(data_loader.prepare_data(), ignore_index=True)
     assert first["helpful_ratio"].isna().sum() > 0
     assert again["helpful_ratio"].isna().sum() == first["helpful_ratio"].isna().sum()
     assert again["text"].tolist() == first["text"].tolist()
+
+
+def test_copies_of_held_out_reviews_are_not_trained_on():
+    train = pd.DataFrame({"text": ["Great camera, works!", "A different review", "a different REVIEW."]})
+    held_out = pd.DataFrame({"text": ["great camera works"]})
+    assert data_loader.drop_copies(train, held_out)["text"].tolist() == ["A different review"]
 
 
 def test_chosen_users_keep_all_their_reviews(dataset, raw_reviews):
