@@ -14,8 +14,9 @@ from review_model import ReviewModel
 
 @pytest.fixture
 def small_data(dataset, tiny_bert, monkeypatch):
-    """Row 200 of the made-up file stands in for row 100,000 of the real one."""
-    monkeypatch.setattr(config, "MAX_SAMPLES", 200)
+    """Row 150 of the made-up file stands in for row 100,000 of the real one."""
+    monkeypatch.setattr(config, "MAX_SAMPLES", 150)
+    monkeypatch.setattr(config, "RANK_USERS", 10)
     monkeypatch.setattr(config, "PROCESSED_PATH", os.path.join(config.DATA_DIR, "processed_small.csv"))
     monkeypatch.setattr(finetune, "CHECKPOINT_EVERY", 2)
     return ["--encoder", str(tiny_bert), "--batch-size", "16", "--max-len", "32"]
@@ -75,7 +76,8 @@ def test_padding_does_not_change_the_answer(tiny_bert, use_lstm):
 
 
 def test_helpfulness_uses_only_voted_reviews_of_other_products(small_data, dataset):
-    first = set(helpfulness.read_reviews(dataset, max_rows=200)["asin"])
+    ranking_users = helpfulness.choose_users(config.RANK_USERS, path=dataset)
     for part in helpfulness.load_voted_reviews(path=dataset):
         assert (part["total_votes"] >= 5).all()
-        assert not set(part["asin"]) & first
+        assert not set(part["asin"]) & helpfulness.first_products(dataset)
+        assert not set(part["reviewer_id"]) & ranking_users

@@ -8,7 +8,7 @@ from scipy.stats import spearmanr
 from sklearn.model_selection import train_test_split
 
 import config
-from data_loader import drop_copies, preprocess, read_reviews
+from data_loader import choose_users, drop_copies, first_products, preprocess, read_reviews
 
 MIN_VOTES = 5
 MAX_REVIEWS = 60_000
@@ -17,16 +17,16 @@ MAX_REVIEWS = 60_000
 def load_voted_reviews(max_reviews=MAX_REVIEWS, path=None):
     """Return train, validation and test reviews with at least 5 votes.
 
-    The first 100,000 rows are left out, because their reviews test the sentiment models.
+    Reviews that test the sentiment models or the ranking are left out.
     """
     saved = os.path.join(config.DATA_DIR, "voted.pkl")
     if os.path.exists(saved):
         df = pd.read_pickle(saved)
     else:
-        first_products = set(read_reviews(path, max_rows=config.MAX_SAMPLES)["asin"])
-        df = preprocess(read_reviews(
-            path, keep=lambda r: r["helpful"][1] >= MIN_VOTES and r["asin"] not in first_products
-        ))
+        products, users = first_products(path), choose_users(config.RANK_USERS, path=path)
+        df = preprocess(read_reviews(path, keep=lambda r: (
+            r["helpful"][1] >= MIN_VOTES and r["asin"] not in products and r["reviewerID"] not in users
+        )))
         df = df.sample(min(max_reviews, len(df)), random_state=config.RANDOM_SEED).reset_index(drop=True)
         df.to_pickle(saved)
     train_df, rest = train_test_split(df, test_size=0.3, random_state=config.RANDOM_SEED)

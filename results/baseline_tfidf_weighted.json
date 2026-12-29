@@ -20,56 +20,56 @@
   },
   "metrics": {
     "reviews": 14971,
-    "accuracy": 0.8241,
-    "macro_f1": 0.6384,
+    "accuracy": 0.8228,
+    "macro_f1": 0.6368,
     "f1_per_class": {
-      "Negative": 0.6723,
-      "Neutral": 0.3312,
-      "Positive": 0.9118
+      "Negative": 0.6686,
+      "Neutral": 0.3308,
+      "Positive": 0.9112
     },
-    "auc": 0.8915,
+    "auc": 0.8911,
     "confusion_matrix": [
       [
-        1273,
-        260,
-        165
+        1268,
+        267,
+        163
       ],
       [
-        327,
-        490,
-        378
+        328,
+        492,
+        375
       ],
       [
-        489,
-        1014,
-        10575
+        499,
+        1021,
+        10558
       ]
     ],
     "with_offsets": {
       "reviews": 14971,
-      "accuracy": 0.8552,
-      "macro_f1": 0.6486,
+      "accuracy": 0.8551,
+      "macro_f1": 0.6478,
       "f1_per_class": {
-        "Negative": 0.6866,
-        "Neutral": 0.3284,
-        "Positive": 0.9308
+        "Negative": 0.6848,
+        "Neutral": 0.3275,
+        "Positive": 0.931
       },
-      "auc": 0.8915,
+      "auc": 0.8911,
       "confusion_matrix": [
         [
-          1197,
-          208,
-          293
+          1195,
+          212,
+          291
         ],
         [
-          292,
-          385,
-          518
+          295,
+          384,
+          516
         ],
         [
-          300,
-          557,
-          11221
+          302,
+          554,
+          11222
         ]
       ]
     }

@@ -142,6 +142,11 @@ def drop_copies(train_df, held_out_df):
     return train_df[~copies].reset_index(drop=True)
 
 
+def first_products(path=None):
+    """Products in the rows that the sentiment models are trained and tested on."""
+    return set(read_reviews(path, max_rows=config.MAX_SAMPLES)["asin"])
+
+
 def choose_users(n_users, seed=config.RANDOM_SEED, path=None):
     """Pick users at random from the whole file."""
     with gzip.open(path or config.RAW_DATA_PATH, "rb") as f:
@@ -150,12 +155,16 @@ def choose_users(n_users, seed=config.RANDOM_SEED, path=None):
 
 
 def load_user_sample(n_users=config.RANK_USERS, seed=config.RANDOM_SEED, path=None):
-    """Return every review of the chosen users, so each user keeps a full history."""
+    """Return the full history of the chosen users.
+
+    Products from the first rows are left out, because the sentiment models learned from their reviews.
+    """
     saved = os.path.join(config.DATA_DIR, f"users_{n_users}_seed{seed}.pkl")
     if os.path.exists(saved):
         return pd.read_pickle(saved)
     users = choose_users(n_users, seed, path)
-    df = preprocess(read_reviews(path, keep=lambda review: review["reviewerID"] in users))
+    used = first_products(path)
+    df = preprocess(read_reviews(path, keep=lambda r: r["reviewerID"] in users and r["asin"] not in used))
     df.to_pickle(saved)
     return df
 

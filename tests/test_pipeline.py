@@ -16,6 +16,7 @@ from train import last_path, load_best_model
 @pytest.fixture
 def pipeline(dataset, tiny_bert, monkeypatch):
     monkeypatch.setattr(config, "TOP_K", [2, 5])
+    monkeypatch.setattr(config, "MAX_SAMPLES", 200)
     return main.main
 
 

@@ -82,15 +82,16 @@ def test_copies_of_held_out_reviews_are_not_trained_on():
     assert data_loader.drop_copies(train, held_out)["text"].tolist() == ["A different review"]
 
 
-def test_chosen_users_keep_all_their_reviews(dataset, raw_reviews):
+def test_chosen_users_keep_all_their_reviews(dataset, raw_reviews, monkeypatch):
+    monkeypatch.setattr(data_loader, "first_products", lambda path: {"P001"})
     sample = data_loader.load_user_sample(n_users=10, path=dataset)
     assert sample["reviewer_id"].nunique() == 10
     for user, count in sample["reviewer_id"].value_counts().items():
-        assert count == sum(review["reviewerID"] == user for review in raw_reviews)
+        assert count == sum(r["reviewerID"] == user and r["asin"] != "P001" for r in raw_reviews)
 
 
 def test_time_split_never_trains_on_later_reviews(dataset):
-    df = data_loader.load_user_sample(n_users=60, path=dataset)
+    df = data_loader.preprocess(data_loader.read_reviews(dataset))
     train, val, test = data_loader.split_by_time(df)
     assert len(train) + len(val) + len(test) == len(df)
     for user in df["reviewer_id"].unique():
