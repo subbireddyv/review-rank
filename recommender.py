@@ -1,5 +1,7 @@
 """Rank products for each user and measure the ranking on reviews the ranker never saw."""
 
+import itertools
+
 import numpy as np
 
 import config
@@ -87,5 +89,14 @@ class RankingTest:
         return metrics
 
     def measure_same_for_all(self, scores, ks=config.TOP_K):
-        row = self.align(scores)
-        return self.measure(lambda users: np.tile(row, (len(users), 1)), ks)
+        return self.measure_lists(self.recommend_same_for_all(scores, max(ks)), ks)
+
+    def recommend_same_for_all(self, scores, k):
+        """Walk down one sorted list, which is much faster than sorting it again for every user."""
+        order = np.argsort(-self.align(scores), kind="stable")
+        lists = []
+        for user in self.users:
+            seen = set(self.seen[user])
+            unseen = (product for product in order if product not in seen)
+            lists.append(self.products[list(itertools.islice(unseen, k))].tolist())
+        return lists

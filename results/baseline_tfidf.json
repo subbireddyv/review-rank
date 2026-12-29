@@ -1,0 +1,77 @@
+{
+  "name": "baseline_tfidf",
+  "model": "TF-IDF + logistic regression",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 2,
+    "max_features": 200000,
+    "sublinear_tf": true,
+    "class_weight": null,
+    "offsets": [
+      1.0,
+      1.5,
+      0.0
+    ]
+  },
+  "metrics": {
+    "reviews": 14971,
+    "accuracy": 0.8659,
+    "macro_f1": 0.5687,
+    "f1_per_class": {
+      "Negative": 0.6455,
+      "Neutral": 0.1302,
+      "Positive": 0.9303
+    },
+    "auc": 0.907,
+    "confusion_matrix": [
+      [
+        946,
+        33,
+        719
+      ],
+      [
+        187,
+        89,
+        919
+      ],
+      [
+        100,
+        50,
+        11928
+      ]
+    ],
+    "with_offsets": {
+      "reviews": 14971,
+      "accuracy": 0.848,
+      "macro_f1": 0.6584,
+      "f1_per_class": {
+        "Negative": 0.6821,
+        "Neutral": 0.3647,
+        "Positive": 0.9284
+      },
+      "auc": 0.907,
+      "confusion_matrix": [
+        [
+          1121,
+          342,
+          235
+        ],
+        [
+          226,
+          516,
+          453
+        ],
+        [
+          242,
+          777,
+          11059
+        ]
+      ]
+    }
+  }
+}

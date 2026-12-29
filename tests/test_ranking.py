@@ -27,9 +27,11 @@ def test_later_purchases_can_be_found():
 
 def test_products_the_user_already_reviewed_are_not_recommended():
     ranking = RankingTest(TRAIN, HELD_OUT)
-    row = ranking.align(product_scores(TRAIN, "score"))
+    scores = product_scores(TRAIN, "score")
+    row = ranking.align(scores)
     lists = ranking.recommend(lambda users: np.tile(row, (len(users), 1)), 2)
     assert "a" not in lists[0] and "b" not in lists[0]
+    assert ranking.recommend_same_for_all(scores, 2) == lists
 
 
 def test_held_out_scores_do_not_change_the_ranking():

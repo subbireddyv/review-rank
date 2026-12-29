@@ -1,0 +1,35 @@
+{
+  "name": "baseline_always_positive",
+  "model": "always positive",
+  "date": "2026-12-29",
+  "seed": null,
+  "settings": {},
+  "metrics": {
+    "reviews": 14971,
+    "accuracy": 0.8068,
+    "macro_f1": 0.2977,
+    "f1_per_class": {
+      "Negative": 0.0,
+      "Neutral": 0.0,
+      "Positive": 0.893
+    },
+    "auc": null,
+    "confusion_matrix": [
+      [
+        0,
+        0,
+        1698
+      ],
+      [
+        0,
+        0,
+        1195
+      ],
+      [
+        0,
+        0,
+        12078
+      ]
+    ]
+  }
+}
