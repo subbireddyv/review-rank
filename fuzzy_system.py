@@ -1,185 +1,84 @@
-# =============================================================================
-# fuzzy_system.py — Mamdani Fuzzy Inference System for recommendation scoring
-# =============================================================================
-"""
-Fuzzy Logic rationale (paper section):
-
-    The BERT-LSTM model outputs crisp class probabilities. However, sentiment
-    is inherently graduated — a review may be "mostly positive with some
-    reservations." Pure argmax discards this nuance.
-
-    We design a Mamdani FIS with two input variables:
-        1. sentiment_score  : P(Positive) from softmax (0 → 1)
-        2. helpfulness_ratio: helpful_votes / total_votes (0 → 1)
-
-    And one output variable:
-        recommendation_score : 0 → 10
-
-    Membership functions (triangular / trapezoidal) map crisp inputs to fuzzy
-    sets. A rule base combines them. Centroid defuzzification converts the
-    aggregated output to a single score used to rank items.
-
-    This approach:
-        - Handles uncertainty and partial truth naturally
-        - Incorporates review credibility (helpfulness) alongside sentiment
-        - Produces interpretable, explainable recommendation scores
-        - Aligns with research on fuzzy recommender systems (Yager 2003,
-          Isinkaye et al. 2015)
-"""
+"""The original nine-rule Mamdani system: sentiment and helpfulness in, a 0-10 score out."""
 
 import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
-import logging
 
-from config import *
+import config
 
-logger = logging.getLogger(__name__)
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 1. Universe of discourse
-# ─────────────────────────────────────────────────────────────────────────────
-
-def _build_universes():
-    sentiment_universe    = np.linspace(0.0, 1.0, 200)
-    helpfulness_universe  = np.linspace(0.0, 1.0, 200)
-    recommendation_universe = np.linspace(0.0, 10.0, 200)
-    return sentiment_universe, helpfulness_universe, recommendation_universe
-
-
-# ─────────────────────────────────────────────────────────────────────────────
-# 2. Antecedent / Consequent variables & membership functions
-# ─────────────────────────────────────────────────────────────────────────────
-
-def build_fuzzy_system():
-    """
-    Construct and return a compiled skfuzzy ControlSystemSimulation.
-
-    Membership functions:
-        sentiment_score  → {low, medium, high}  (triangular)
-        helpfulness_ratio→ {low, medium, high}  (triangular)
-        recommendation   → {poor, fair, good, excellent}  (triangular)
-
-    Rule base (9 rules):
-        R1:  sentiment=high  AND helpfulness=high  → excellent
-        R2:  sentiment=high  AND helpfulness=med   → good
-        R3:  sentiment=high  AND helpfulness=low   → good
-        R4:  sentiment=med   AND helpfulness=high  → good
-        R5:  sentiment=med   AND helpfulness=med   → fair
-        R6:  sentiment=med   AND helpfulness=low   → fair
-        R7:  sentiment=low   AND helpfulness=high  → fair
-        R8:  sentiment=low   AND helpfulness=med   → poor
-        R9:  sentiment=low   AND helpfulness=low   → poor
-    """
-    su, hu, ru = _build_universes()
-
-    # ── Antecedents ────────────────────────────────────────────────────────
-    sentiment    = ctrl.Antecedent(su, "sentiment_score")
-    helpfulness  = ctrl.Antecedent(hu, "helpfulness_ratio")
-
-    # ── Consequent ─────────────────────────────────────────────────────────
-    recommendation = ctrl.Consequent(ru, "recommendation_score")
-    recommendation.defuzzify_method = "centroid"
-
-    # ── Membership functions: sentiment ────────────────────────────────────
-    sentiment["low"]    = fuzz.trimf(su, [0.0,  0.0,  0.5])
-    sentiment["medium"] = fuzz.trimf(su, [0.2,  0.5,  0.8])
-    sentiment["high"]   = fuzz.trimf(su, [0.5,  1.0,  1.0])
-
-    # ── Membership functions: helpfulness ──────────────────────────────────
-    helpfulness["low"]    = fuzz.trimf(hu, [0.0, 0.0, 0.5])
-    helpfulness["medium"] = fuzz.trimf(hu, [0.2, 0.5, 0.8])
-    helpfulness["high"]   = fuzz.trimf(hu, [0.5, 1.0, 1.0])
-
-    # ── Membership functions: recommendation ───────────────────────────────
-    recommendation["poor"]      = fuzz.trimf(ru, [0.0, 0.0,  3.5])
-    recommendation["fair"]      = fuzz.trimf(ru, [2.0, 4.5,  6.5])
-    recommendation["good"]      = fuzz.trimf(ru, [5.0, 7.0,  8.5])
-    recommendation["excellent"] = fuzz.trimf(ru, [7.5, 10.0, 10.0])
-
-    # ── Rule base ──────────────────────────────────────────────────────────
-    rules = [
-        ctrl.Rule(sentiment["high"]   & helpfulness["high"],   recommendation["excellent"]),
-        ctrl.Rule(sentiment["high"]   & helpfulness["medium"],  recommendation["good"]),
-        ctrl.Rule(sentiment["high"]   & helpfulness["low"],     recommendation["good"]),
-        ctrl.Rule(sentiment["medium"] & helpfulness["high"],    recommendation["good"]),
-        ctrl.Rule(sentiment["medium"] & helpfulness["medium"],  recommendation["fair"]),
-        ctrl.Rule(sentiment["medium"] & helpfulness["low"],     recommendation["fair"]),
-        ctrl.Rule(sentiment["low"]    & helpfulness["high"],    recommendation["fair"]),
-        ctrl.Rule(sentiment["low"]    & helpfulness["medium"],  recommendation["poor"]),
-        ctrl.Rule(sentiment["low"]    & helpfulness["low"],     recommendation["poor"]),
-    ]
-
-    system     = ctrl.ControlSystem(rules)
-    simulation = ctrl.ControlSystemSimulation(system)
-
-    logger.info("Fuzzy Inference System built — 9 Mamdani rules, centroid defuzzification.")
-    return simulation
+# (sentiment, helpfulness) -> recommendation
+RULES = {
+    ("high", "high"): "excellent",
+    ("high", "medium"): "good",
+    ("high", "low"): "good",
+    ("medium", "high"): "good",
+    ("medium", "medium"): "fair",
+    ("medium", "low"): "fair",
+    ("low", "high"): "fair",
+    ("low", "medium"): "poor",
+    ("low", "low"): "poor",
+}
+# Used when nobody voted. Sentiment decides alone, because no votes says nothing about the review.
+RULES_WITHOUT_VOTES = {"high": "excellent", "medium": "fair", "low": "poor"}
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 3. Scoring interface
-# ─────────────────────────────────────────────────────────────────────────────
-
-class FuzzyRecommendationScorer:
-    """
-    Wraps the skfuzzy simulation for batch scoring.
-
-    Usage:
-        scorer = FuzzyRecommendationScorer()
-        scores = scorer.score_batch(sentiment_probs, helpfulness_ratios)
-    """
-
-    def __init__(self):
-        self.sim = build_fuzzy_system()
-
-    def score_single(self, sentiment_prob: float, helpfulness_ratio: float) -> float:
-        """
-        Args:
-            sentiment_prob    : P(Positive) from model softmax, in [0, 1]
-            helpfulness_ratio : helpful_votes / total_votes, in [0, 1]
-
-        Returns:
-            recommendation_score : float in [0, 10]
-        """
-        # Clip to valid range to avoid boundary errors
-        self.sim.input["sentiment_score"]    = float(np.clip(sentiment_prob,   0.001, 0.999))
-        self.sim.input["helpfulness_ratio"]  = float(np.clip(helpfulness_ratio, 0.001, 0.999))
-
-        try:
-            self.sim.compute()
-            return float(self.sim.output["recommendation_score"])
-        except Exception:
-            # Fallback: linear blend if fuzzy compute fails (edge case)
-            return float(5.0 * sentiment_prob + 5.0 * helpfulness_ratio) / 2
-
-    def score_batch(
-        self,
-        sentiment_probs:     np.ndarray,   # (N,) P(Positive)
-        helpfulness_ratios:  np.ndarray,   # (N,)
-    ) -> np.ndarray:
-        """
-        Vectorised batch scoring.
-
-        Returns:
-            scores : (N,) float array in [0, 10]
-        """
-        scores = np.zeros(len(sentiment_probs))
-        for i, (sp, hr) in enumerate(zip(sentiment_probs, helpfulness_ratios)):
-            scores[i] = self.score_single(sp, hr)
-        return scores
+def _input_variable(name):
+    variable = ctrl.Antecedent(np.linspace(0.0, 1.0, 200), name)
+    variable["low"] = fuzz.trimf(variable.universe, [0.0, 0.0, 0.5])
+    variable["medium"] = fuzz.trimf(variable.universe, [0.2, 0.5, 0.8])
+    variable["high"] = fuzz.trimf(variable.universe, [0.5, 1.0, 1.0])
+    return variable
 
 
-# ─────────────────────────────────────────────────────────────────────────────
-# 4. Fuzzy label from score (for interpretability)
-# ─────────────────────────────────────────────────────────────────────────────
+def _output_variable():
+    score = ctrl.Consequent(np.linspace(0.0, 10.0, 200), "score", defuzzify_method="centroid")
+    score["poor"] = fuzz.trimf(score.universe, [0.0, 0.0, 3.5])
+    score["fair"] = fuzz.trimf(score.universe, [2.0, 4.5, 6.5])
+    score["good"] = fuzz.trimf(score.universe, [5.0, 7.0, 8.5])
+    score["excellent"] = fuzz.trimf(score.universe, [7.5, 10.0, 10.0])
+    return score
 
-def fuzzy_label(score: float) -> str:
-    """Map defuzzified score to human-readable recommendation tier."""
-    if score < FUZZY_LOW_THRESH:
-        return "Not Recommended"
-    elif score < FUZZY_MED_THRESH:
-        return "Neutral / Consider"
+
+def _simulation(with_votes):
+    sentiment, score = _input_variable("sentiment"), _output_variable()
+    if with_votes:
+        helpfulness = _input_variable("helpfulness")
+        rules = [ctrl.Rule(sentiment[s] & helpfulness[h], score[out]) for (s, h), out in RULES.items()]
     else:
-        return "Recommended"
+        rules = [ctrl.Rule(sentiment[s], score[out]) for s, out in RULES_WITHOUT_VOTES.items()]
+    return ctrl.ControlSystemSimulation(ctrl.ControlSystem(rules))
+
+
+class FuzzyScorer:
+    def __init__(self):
+        self.with_votes = _simulation(with_votes=True)
+        self.without_votes = _simulation(with_votes=False)
+
+    def score(self, positive, helpfulness):
+        """Score one review. `helpfulness` is NaN when nobody voted."""
+        # At exactly 0 or 1 some triangles have no area, which skfuzzy cannot turn into a score.
+        positive = float(np.clip(positive, 0.001, 0.999))
+        if np.isnan(helpfulness):
+            simulation = self.without_votes
+        else:
+            simulation = self.with_votes
+            simulation.input["helpfulness"] = float(np.clip(helpfulness, 0.001, 0.999))
+        simulation.input["sentiment"] = positive
+        simulation.compute()
+        return float(simulation.output["score"])
+
+    def score_many(self, positive, helpfulness):
+        """Score many reviews. Inputs are rounded to 0.01 so that equal pairs are computed once."""
+        pairs = np.round(np.column_stack([positive, helpfulness]).astype(float), 2)
+        # NaN is never equal to NaN, so the missing values need a number while grouping.
+        unique, position = np.unique(np.nan_to_num(pairs, nan=-1.0), axis=0, return_inverse=True)
+        scores = np.array([self.score(p, np.nan if h < 0 else h) for p, h in unique])
+        return scores[position.ravel()]
+
+
+def fuzzy_label(score):
+    if score < config.FUZZY_LOW_THRESH:
+        return "Not recommended"
+    if score < config.FUZZY_MED_THRESH:
+        return "Consider"
+    return "Recommended"
