@@ -6,13 +6,10 @@ __pycache__/
 .Python
 
 # Data files
-data/processed.csv
-data/reviews_electronics.json.gz
+data/
 
 # Trained model weights
-models/*.pt
-models/*.pth
-models/*.ckpt
+models/
 
 # Logs
 logs/

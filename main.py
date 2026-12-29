@@ -69,6 +69,7 @@ def main(argv=None):
         format="%(asctime)s %(levelname)s %(message)s",
         handlers=[logging.StreamHandler(), logging.FileHandler(os.path.join(config.LOG_DIR, "run.log"))],
     )
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     torch.manual_seed(config.RANDOM_SEED)
     download_dataset()
     train_df, val_df, test_df = prepare_data()

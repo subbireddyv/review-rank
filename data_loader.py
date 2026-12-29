@@ -138,8 +138,13 @@ def choose_users(n_users, seed=config.RANDOM_SEED, path=None):
 
 def load_user_sample(n_users=config.RANK_USERS, seed=config.RANDOM_SEED, path=None):
     """Return every review of the chosen users, so each user keeps a full history."""
+    saved = os.path.join(config.DATA_DIR, f"users_{n_users}_seed{seed}.pkl")
+    if os.path.exists(saved):
+        return pd.read_pickle(saved)
     users = choose_users(n_users, seed, path)
-    return preprocess(read_reviews(path, keep=lambda review: review["reviewerID"] in users))
+    df = preprocess(read_reviews(path, keep=lambda review: review["reviewerID"] in users))
+    df.to_pickle(saved)
+    return df
 
 
 def split_by_time(df, test_fraction=config.RANK_TEST_FRACTION):
@@ -154,37 +159,37 @@ def split_by_time(df, test_fraction=config.RANK_TEST_FRACTION):
 
 
 class ReviewDataset(Dataset):
-    """Tokenised reviews for the original frozen BERT and LSTM model."""
+    """Reviews tokenised once up front, because doing it per batch leaves the GPU waiting."""
 
-    def __init__(self, df, tokenizer, max_len=config.BERT_MAX_LEN):
-        self.texts = df["text"].tolist()
-        self.labels = df["label"].tolist()
-        self.tokenizer = tokenizer
-        self.max_len = max_len
+    def __init__(self, texts, labels, tokenizer, max_len):
+        self.tokens = tokenizer(list(texts), max_length=max_len, truncation=True)["input_ids"]
+        self.labels = list(labels)
 
     def __len__(self):
-        return len(self.texts)
+        return len(self.tokens)
 
     def __getitem__(self, i):
-        tokens = self.tokenizer(
-            self.texts[i],
-            max_length=self.max_len,
-            padding="max_length",
-            truncation=True,
-            return_tensors="pt",
-        )
-        return {
-            "input_ids": tokens["input_ids"].squeeze(0),
-            "attention_mask": tokens["attention_mask"].squeeze(0),
-            "label": torch.tensor(self.labels[i], dtype=torch.long),
-        }
+        return self.tokens[i], self.labels[i]
+
+
+def pad_batch(rows):
+    """Pad only to the longest review of the batch. Padding uses token 0 and is masked out."""
+    longest = max(len(tokens) for tokens, _ in rows)
+    input_ids = torch.zeros(len(rows), longest, dtype=torch.long)
+    attention_mask = torch.zeros(len(rows), longest, dtype=torch.long)
+    for i, (tokens, _) in enumerate(rows):
+        input_ids[i, : len(tokens)] = torch.tensor(tokens)
+        attention_mask[i, : len(tokens)] = 1
+    labels = torch.tensor([label for _, label in rows])
+    return {"input_ids": input_ids, "attention_mask": attention_mask, "label": labels}
 
 
 def make_loader(df, shuffle=False):
     tokenizer = AutoTokenizer.from_pretrained(config.BERT_MODEL_NAME)
     return DataLoader(
-        ReviewDataset(df, tokenizer),
+        ReviewDataset(df["text"], df["label"], tokenizer, config.BERT_MAX_LEN),
         batch_size=config.BATCH_SIZE,
         shuffle=shuffle,
+        collate_fn=pad_batch,
         pin_memory=torch.cuda.is_available(),
     )
