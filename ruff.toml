@@ -1,0 +1,15 @@
+line-length = 110
+target-version = "py315"
+# The first version of the embedding code. Nothing imports it.
+extend-exclude = ["bert_embeddings.py"]
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# Word lists are easier to read as one string. zip() is only used here on lists that were built together.
+ignore = ["B905", "SIM905"]
+
+[lint.per-file-ignores]
+# The environment has to be set before the project is imported.
+"tests/conftest.py" = ["E402"]
+# matplotlib needs its backend before pyplot is imported.
+"evaluate.py" = ["E402"]
