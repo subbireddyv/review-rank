@@ -174,13 +174,14 @@ def load_user_sample(n_users=config.RANK_USERS, seed=config.RANDOM_SEED, path=No
 
 def load_likes(path=None):
     """Who rated which product well, for every user in the file. Reads no review text."""
-    saved = os.path.join(config.DATA_DIR, "likes.pkl")
+    saved = os.path.join(config.DATA_DIR, "likes_with_time.pkl")
     if os.path.exists(saved):
         return pd.read_pickle(saved)
     with gzip.open(path or config.RAW_DATA_PATH, "rb") as f:
         reviews = (json.loads(line) for line in f)
-        rows = [(r["reviewerID"], r["asin"]) for r in reviews if r["overall"] >= config.RELEVANT_RATING]
-    df = pd.DataFrame(rows, columns=["reviewer_id", "asin"])
+        rows = [(r["reviewerID"], r["asin"], r["unixReviewTime"]) for r in reviews
+                if r["overall"] >= config.RELEVANT_RATING]
+    df = pd.DataFrame(rows, columns=["reviewer_id", "asin", "timestamp"])
     df.to_pickle(saved)
     return df
 
@@ -194,6 +195,18 @@ def split_by_time(df, test_fraction=config.RANK_TEST_FRACTION):
     test = from_end < held_out
     val = ~test & (from_end < 2 * held_out)
     return tuple(df[mask].reset_index(drop=True) for mask in (~(test | val), val, test))
+
+
+def split_by_date(df, val_share=config.RANK_VAL_SHARE, test_share=config.RANK_DATE_TEST_SHARE):
+    """Hold out everything after one date, so that nobody's later reviews are known.
+
+    The last part is the test and the part before it is for validation. Both start at a full day.
+    """
+    df = df.sort_values(["timestamp", "reviewer_id", "asin"]).reset_index(drop=True)
+    val_start, test_start = df["timestamp"].quantile([1 - val_share - test_share, 1 - test_share])
+    time = df["timestamp"]
+    parts = (time < val_start, (time >= val_start) & (time < test_start), time >= test_start)
+    return tuple(df[mask].reset_index(drop=True) for mask in parts)
 
 
 class ReviewDataset(Dataset):

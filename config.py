@@ -55,5 +55,8 @@ FUZZY_MED_THRESH = 6.5
 # Ranking uses whole users, because the first rows of the file hold few products and few repeat users.
 RANK_USERS = 30_000
 RANK_TEST_FRACTION = 0.2
+# With one date for everybody, the last tenth of all reviews is the test.
+RANK_VAL_SHARE = 0.1
+RANK_DATE_TEST_SHARE = 0.1
 RELEVANT_RATING = 4
 TOP_K = [5, 10, 20]

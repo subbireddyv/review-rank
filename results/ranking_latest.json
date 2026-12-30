@@ -1,0 +1,267 @@
+{
+  "name": "ranking_latest",
+  "model": "implicit ALS, nearest neighbours, sentence-transformers/all-MiniLM-L6-v2, shared_256",
+  "date": "2026-12-30",
+  "seed": 42,
+  "settings": {
+    "users_sampled": 30000,
+    "split": "latest",
+    "history_reviews": 205550,
+    "test_starts": 1091145600,
+    "fuzzy_rules": "learned, votes",
+    "methods": {
+      "matrix_factorisation": {
+        "size": 128,
+        "unseen_weight": 0.01,
+        "regularisation": 0.01
+      },
+      "similar_products": {
+        "neighbours": 800,
+        "shrink": 100,
+        "rare_first": false
+      },
+      "similar_users": {
+        "neighbours": 800,
+        "shrink": 100,
+        "rare_first": true
+      }
+    },
+    "best_method": "similar_users",
+    "prior_reviews": {
+      "rating": 100,
+      "positive": 100,
+      "fuzzy": 100
+    },
+    "text_weight": 0.8,
+    "fuzzy_weight": 0.0,
+    "validation_ndcg@10": {
+      "matrix_factorisation": {
+        "(64, 0.001, 0.01)": 0.01374,
+        "(64, 0.001, 0.03)": 0.01944,
+        "(64, 0.001, 0.1)": 0.01694,
+        "(64, 0.003, 0.01)": 0.01929,
+        "(64, 0.003, 0.03)": 0.02351,
+        "(64, 0.003, 0.1)": 0.01489,
+        "(64, 0.01, 0.01)": 0.02302,
+        "(64, 0.01, 0.03)": 0.01606,
+        "(64, 0.01, 0.1)": 2e-05,
+        "(128, 0.001, 0.01)": 0.01905,
+        "(128, 0.001, 0.03)": 0.02433,
+        "(128, 0.001, 0.1)": 0.01706,
+        "(128, 0.003, 0.01)": 0.02312,
+        "(128, 0.003, 0.03)": 0.02445,
+        "(128, 0.003, 0.1)": 0.01492,
+        "(128, 0.01, 0.01)": 0.02519,
+        "(128, 0.01, 0.03)": 0.01604,
+        "(128, 0.01, 0.1)": 0.0
+      },
+      "similar_products": {
+        "(50, 0, False)": 0.01259,
+        "(50, 0, True)": 0.0132,
+        "(50, 10, False)": 0.02004,
+        "(50, 10, True)": 0.01338,
+        "(50, 100, False)": 0.027,
+        "(50, 100, True)": 0.0146,
+        "(200, 0, False)": 0.013,
+        "(200, 0, True)": 0.01364,
+        "(200, 10, False)": 0.02035,
+        "(200, 10, True)": 0.01384,
+        "(200, 100, False)": 0.02795,
+        "(200, 100, True)": 0.01506,
+        "(800, 0, False)": 0.0135,
+        "(800, 0, True)": 0.01419,
+        "(800, 10, False)": 0.02109,
+        "(800, 10, True)": 0.0144,
+        "(800, 100, False)": 0.02847,
+        "(800, 100, True)": 0.01561
+      },
+      "similar_users": {
+        "(50, 0, False)": 0.01526,
+        "(50, 0, True)": 0.01954,
+        "(50, 10, False)": 0.01788,
+        "(50, 10, True)": 0.0198,
+        "(50, 100, False)": 0.0183,
+        "(50, 100, True)": 0.01983,
+        "(200, 0, False)": 0.02547,
+        "(200, 0, True)": 0.02923,
+        "(200, 10, False)": 0.02641,
+        "(200, 10, True)": 0.02944,
+        "(200, 100, False)": 0.02661,
+        "(200, 100, True)": 0.02943,
+        "(800, 0, False)": 0.02944,
+        "(800, 0, True)": 0.03104,
+        "(800, 10, False)": 0.02945,
+        "(800, 10, True)": 0.03107,
+        "(800, 100, False)": 0.02938,
+        "(800, 100, True)": 0.03127
+      },
+      "text_weight": {
+        "(0.0, 0.0)": 0.03127,
+        "(0.1, 0.0)": 0.03145,
+        "(0.2, 0.0)": 0.03169,
+        "(0.4, 0.0)": 0.03191,
+        "(0.8, 0.0)": 0.03202
+      },
+      "fuzzy_weight": {
+        "(0.8, 0.0)": 0.03202,
+        "(0.8, 0.1)": 0.03151,
+        "(0.8, 0.2)": 0.03045,
+        "(0.8, 0.4)": 0.02783,
+        "(0.8, 0.8)": 0.02329
+      }
+    }
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "most_popular_in_sample": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00338,
+      "recall@5": 0.01245,
+      "ndcg@5": 0.00862,
+      "precision@10": 0.00302,
+      "recall@10": 0.02271,
+      "ndcg@10": 0.01211,
+      "precision@20": 0.00244,
+      "recall@20": 0.03632,
+      "ndcg@20": 0.01576
+    },
+    "most_popular_all_users": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00443,
+      "recall@5": 0.01682,
+      "ndcg@5": 0.01154,
+      "precision@10": 0.00342,
+      "recall@10": 0.02559,
+      "ndcg@10": 0.01449,
+      "precision@20": 0.00271,
+      "recall@20": 0.04059,
+      "ndcg@20": 0.0185
+    },
+    "average_stars": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00209,
+      "recall@5": 0.00724,
+      "ndcg@5": 0.00489,
+      "precision@10": 0.00219,
+      "recall@10": 0.01553,
+      "ndcg@10": 0.00758,
+      "precision@20": 0.00148,
+      "recall@20": 0.02103,
+      "ndcg@20": 0.00905
+    },
+    "average_sentiment": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00174,
+      "recall@5": 0.00614,
+      "ndcg@5": 0.00486,
+      "precision@10": 0.0014,
+      "recall@10": 0.00964,
+      "ndcg@10": 0.00611,
+      "precision@20": 0.00137,
+      "recall@20": 0.01908,
+      "ndcg@20": 0.00857
+    },
+    "fuzzy_score": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00171,
+      "recall@5": 0.00607,
+      "ndcg@5": 0.00483,
+      "precision@10": 0.00149,
+      "recall@10": 0.01027,
+      "ndcg@10": 0.00629,
+      "precision@20": 0.00137,
+      "recall@20": 0.01902,
+      "ndcg@20": 0.00877
+    },
+    "text_match": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00127,
+      "recall@5": 0.00509,
+      "ndcg@5": 0.00344,
+      "precision@10": 0.00107,
+      "recall@10": 0.00848,
+      "ndcg@10": 0.00456,
+      "precision@20": 0.00093,
+      "recall@20": 0.01463,
+      "ndcg@20": 0.00617
+    },
+    "matrix_factorisation": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00707,
+      "recall@5": 0.02746,
+      "ndcg@5": 0.01984,
+      "precision@10": 0.00522,
+      "recall@10": 0.04,
+      "ndcg@10": 0.02408,
+      "precision@20": 0.0038,
+      "recall@20": 0.0576,
+      "ndcg@20": 0.0288
+    },
+    "similar_products": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00842,
+      "recall@5": 0.03313,
+      "ndcg@5": 0.02403,
+      "precision@10": 0.00603,
+      "recall@10": 0.04621,
+      "ndcg@10": 0.02844,
+      "precision@20": 0.00414,
+      "recall@20": 0.06234,
+      "ndcg@20": 0.03275
+    },
+    "similar_users": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00906,
+      "recall@5": 0.03548,
+      "ndcg@5": 0.02544,
+      "precision@10": 0.00648,
+      "recall@10": 0.05035,
+      "ndcg@10": 0.03041,
+      "precision@20": 0.00458,
+      "recall@20": 0.07038,
+      "ndcg@20": 0.03579
+    },
+    "best_and_text": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00909,
+      "recall@5": 0.03589,
+      "ndcg@5": 0.02577,
+      "precision@10": 0.00671,
+      "recall@10": 0.05203,
+      "ndcg@10": 0.03119,
+      "precision@20": 0.00489,
+      "recall@20": 0.07527,
+      "ndcg@20": 0.03739
+    },
+    "best_text_and_fuzzy": {
+      "users": 24769,
+      "products": 44697,
+      "precision@5": 0.00909,
+      "recall@5": 0.03589,
+      "ndcg@5": 0.02577,
+      "precision@10": 0.00671,
+      "recall@10": 0.05203,
+      "ndcg@10": 0.03119,
+      "precision@20": 0.00489,
+      "recall@20": 0.07527,
+      "ndcg@20": 0.03739
+    }
+  }
+}

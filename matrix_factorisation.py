@@ -3,6 +3,9 @@
 import numpy as np
 import torch
 
+# Numbers in the matrices solved at once. This many take about 160 MB.
+SOLVER_VALUES = 40_000_000
+
 
 class MatrixFactorisation:
     """Alternating least squares.
@@ -22,8 +25,10 @@ class MatrixFactorisation:
         self.user_vectors = torch.zeros(n_users, self.size, device=self.device)
         start = torch.randn(n_products, self.size, generator=rng) / self.size**0.5
         self.product_vectors = start.to(self.device)
-        by_user = _group(users, products, n_users)
-        by_product = _group(products, users, n_products)
+        # Every row needs a square matrix, so larger vectors allow fewer rows at once.
+        most_rows = SOLVER_VALUES // self.size**2
+        by_user = _group(users, products, n_users, most_rows)
+        by_product = _group(products, users, n_products, most_rows)
         for _ in range(self.rounds):
             self._solve(by_user, self.user_vectors, self.product_vectors)
             self._solve(by_product, self.product_vectors, self.user_vectors)
@@ -44,7 +49,7 @@ class MatrixFactorisation:
         return self.user_vectors[users] @ self.product_vectors.T
 
 
-def _group(owners, neighbours, n_owners, cells=200_000):
+def _group(owners, neighbours, n_owners, most_rows, cells=200_000):
     """Batches of owners with a similar number of neighbours, padded to the same length."""
     order = np.argsort(owners, kind="stable")
     neighbours = np.asarray(neighbours)[order]
@@ -54,7 +59,8 @@ def _group(owners, neighbours, n_owners, cells=200_000):
     groups, position = [], 0
     while position < len(by_count):
         end = position + 1
-        while end < len(by_count) and (end + 1 - position) * counts[by_count[end]] <= cells:
+        while (end < len(by_count) and end - position < most_rows
+               and (end + 1 - position) * counts[by_count[end]] <= cells):
             end += 1
         rows = np.array(by_count[position:end])
         width = counts[rows].max()

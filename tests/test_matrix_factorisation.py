@@ -7,7 +7,8 @@ def test_groups_hold_every_pair_once():
     rng = np.random.default_rng(0)
     pairs = np.unique(rng.integers(0, 30, (200, 2)), axis=0)
     seen = set()
-    for rows, neighbours, mask in _group(pairs[:, 0], pairs[:, 1], 30, cells=40):
+    for rows, neighbours, mask in _group(pairs[:, 0], pairs[:, 1], 30, most_rows=3, cells=40):
+        assert len(rows) <= 3
         for i, owner in enumerate(rows.tolist()):
             seen |= {(owner, n) for n, used in zip(neighbours[i].tolist(), mask[i].tolist()) if used}
     assert seen == set(map(tuple, pairs.tolist()))

@@ -87,6 +87,10 @@ class RankingTest:
                 metrics[f"{name}@{k}"] = round(float(np.mean(values)), 5)
         return metrics
 
+    def ndcg_per_user(self, lists, k=10):
+        """One value per user, to compare two rankers on the same users."""
+        return np.array([ndcg_at_k(r, rel, k) for r, rel in zip(lists, self.relevant)], dtype=np.float32)
+
     def measure_same_for_all(self, scores, ks=config.TOP_K):
         return self.measure_lists(self.recommend_same_for_all(scores, max(ks)), ks)
 
