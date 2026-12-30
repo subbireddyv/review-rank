@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fuzzy Review Reader</title>
+    <meta name="description" content="Type a product review and see its sentiment, the words that decided it, the fuzzy rules used and a score from 0 to 10. Everything runs in your browser." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#try">Skip to the demo</a>
+    <header class="header">
+      <div class="sky" aria-hidden="true"><div class="aurora"></div></div>
+      <a class="brand" href="./">
+        <img src="./favicon.svg" alt="" width="28" height="28" /> Fuzzy Review Reader
+      </a>
+      <nav aria-label="Main">
+        <a href="#search">Search</a>
+        <a href="#how">How it works</a>
+        <a href="#results">Results</a>
+        <a href="#fails">Where it fails</a>
+        <button id="theme" class="icon-button" type="button" aria-label="Switch between dark and light">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+        </button>
+        <a class="button is-contrast" href="https://github.com/subbireddyv/fuzzy_bert_lstm">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="home">
+      <section class="hero">
+        <h1>From a review to <span class="glow-text">a score you can check</span></h1>
+        <p class="lead">
+          Type a product review. A small language model reads it in your browser, and readable fuzzy rules turn
+          the answer into a score from 0 to 10. Your text never leaves this page.
+        </p>
+      </section>
+
+      <section id="try" class="stage" aria-label="Try it">
+        <form id="review-form" class="panel">
+          <label for="review">Review</label>
+          <textarea id="review" rows="5" maxlength="2000" required></textarea>
+          <div class="examples" id="examples" role="group" aria-label="Examples"></div>
+          <fieldset class="votes">
+            <legend>Reader votes, if there are any</legend>
+            <label>Helpful <input id="helpful" type="number" min="0" max="99999" inputmode="numeric" /></label>
+            <label>All votes <input id="total" type="number" min="0" max="99999" inputmode="numeric" /></label>
+          </fieldset>
+          <button class="button is-glowing" type="submit">Read this review</button>
+          <p id="review-status" class="quiet status" role="status"></p>
+          <progress id="review-progress" max="1" value="0" hidden aria-label="Loading the model"></progress>
+        </form>
+
+        <div id="answer" class="answer" hidden>
+          <article class="panel score-panel">
+            <h2>Score</h2>
+            <p class="score"><strong id="score"></strong><span>out of 10</span></p>
+            <p id="score-label"></p>
+          </article>
+          <article class="panel">
+            <h2>Sentiment</h2>
+            <dl id="sentiment" class="bars"></dl>
+            <p id="sentiment-answer" class="quiet note"></p>
+          </article>
+          <article class="panel">
+            <h2>Helpfulness</h2>
+            <dl id="helpfulness" class="bars"></dl>
+            <p id="helpfulness-note" class="quiet note"></p>
+          </article>
+          <article class="panel wide">
+            <h2>Words that decided it</h2>
+            <p id="words" class="words"></p>
+            <p id="words-note" class="quiet note"></p>
+          </article>
+          <article class="panel wide">
+            <h2>Fuzzy rules used</h2>
+            <ul id="rules" class="rules"></ul>
+            <p class="quiet note">The score is the average of these rule scores, weighted by their shares.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="search">
+        <h2>Search real reviews by meaning</h2>
+        <p class="quiet">
+          Finds real reviews with a similar meaning, even if they use other words. It shows what buyers wrote and
+          does not write answers itself.
+        </p>
+        <form id="search-form" class="search-row">
+          <label class="visually-hidden" for="question">Question</label>
+          <input id="question" class="text-field" type="search" maxlength="200" required placeholder="earphones that broke after a few weeks" />
+          <button class="button" type="submit">Search</button>
+        </form>
+        <p id="search-status" class="quiet status" role="status"></p>
+        <progress id="search-progress" max="1" value="0" hidden aria-label="Loading the search model"></progress>
+        <ol id="found" class="cards"></ol>
+      </section>
+
+      <section id="how">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><h3>1. Read</h3><p>A small model learned from Amazon reviews of electronics. It gives a probability for negative, neutral and positive.</p></li>
+          <li><h3>2. Judge</h3><p id="how-helpfulness">Reader votes say how far to trust a review.</p></li>
+          <li><h3>3. Apply rules</h3><p>Fuzzy rules such as "positive and helpful" each apply a little or a lot. You see every rule and its share.</p></li>
+          <li><h3>4. Explain</h3><p>Each word is taken out once. The more the answer changes, the stronger its colour.</p></li>
+        </ol>
+      </section>
+
+      <section id="results">
+        <h2>Measured results</h2>
+        <p id="results-note" class="quiet"></p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Results table">
+          <table>
+            <thead><tr><th scope="col">Model</th><th scope="col">Accuracy</th><th scope="col">Macro F1</th><th scope="col">AUC</th></tr></thead>
+            <tbody id="results-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="fails">
+        <h2>Where it fails</h2>
+        <p id="fails-note" class="quiet"></p>
+        <ul id="mistakes" class="cards"></ul>
+      </section>
+
+      <section class="limits">
+        <h2>Limits</h2>
+        <p>
+          The model learned only from English reviews of electronics written until 2014. Three stars count as
+          neutral, although many of those reviews sound negative or positive. The score is an opinion about one
+          text. It says nothing about whether a review is honest.
+        </p>
+      </section>
+      <footer class="quiet"><small>Reviews: Amazon Electronics 5-core, J. McAuley, UC San Diego.</small></footer>
+    </main>
+    <noscript><p class="problem">This demo needs JavaScript, because the model runs in your browser.</p></noscript>
+  </body>
+</html>
