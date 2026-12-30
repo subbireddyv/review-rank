@@ -1,0 +1,91 @@
+"""Find reviews by meaning and compare that with a keyword search."""
+
+import hashlib
+import json
+import os
+
+import numpy as np
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+
+import config
+from embeddings import embed
+from results_file import save_result
+
+QUESTIONS_PATH = os.path.join(config.BASE_DIR, "search", "questions.json")
+COLLECTION_SIZE = 5000
+
+
+def review_id(text):
+    """Names a review without storing its text or its writer in the repository."""
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+class KeywordSearch:
+    """BM25 with the usual settings: rare words count more, long reviews count less."""
+
+    def __init__(self, texts, k1=1.5, b=0.75):
+        self.words = CountVectorizer(stop_words="english")
+        counts = self.words.fit_transform(texts).tocsc().astype(float)
+        n, containing = counts.shape[0], np.diff(counts.indptr)
+        rarity = np.log(1 + (n - containing + 0.5) / (containing + 0.5))
+        length = np.asarray(counts.sum(axis=1)).ravel()
+        long = k1 * (1 - b + b * length / length.mean())
+        counts.data = counts.data * (k1 + 1) / (counts.data + long[counts.indices])
+        self.weights = counts.multiply(rarity).tocsr()
+
+    def scores(self, questions):
+        """One row per question, one column per review."""
+        return (self.words.transform(questions) @ self.weights.T).toarray()
+
+
+class MeaningSearch:
+    def __init__(self, texts, cache=None):
+        self.vectors = embed(texts, cache=cache)
+
+    def scores(self, questions):
+        return embed(questions) @ self.vectors.T
+
+
+def rank_of(scores, target):
+    """Position of the right review, counting ties against the search."""
+    return int((scores >= scores[target]).sum())
+
+
+def measure(search, questions, positions):
+    scores = search.scores([q["question"] for q in questions])
+    ranks = np.array([rank_of(row, positions[q["review"]]) for row, q in zip(scores, questions)])
+    return {
+        "questions": len(ranks),
+        "found_in_top_1": round(float((ranks <= 1).mean()), 4),
+        "found_in_top_10": round(float((ranks <= 10).mean()), 4),
+        "mean_reciprocal_rank": round(float((1 / ranks).mean()), 4),
+    }
+
+
+def load_collection(questions):
+    """The reviews behind the questions, hidden among other reviews drawn at random."""
+    texts = pd.read_pickle(os.path.join(config.DATA_DIR, "products.pkl"))["text"].drop_duplicates()
+    wanted = {q["review"] for q in questions}
+    is_target = texts.map(review_id).isin(wanted)
+    others = texts[~is_target].sample(COLLECTION_SIZE - is_target.sum(), random_state=config.RANDOM_SEED)
+    collection = pd.concat([texts[is_target], others]).tolist()
+    return collection, {review_id(text): i for i, text in enumerate(collection)}
+
+
+def main():
+    with open(QUESTIONS_PATH, encoding="utf-8") as f:
+        saved = json.load(f)
+    questions = saved["questions"]
+    texts, positions = load_collection(questions)
+    metrics = {
+        "keyword": measure(KeywordSearch(texts), questions, positions),
+        "meaning": measure(MeaningSearch(texts, cache="collection"), questions, positions),
+    }
+    save_result("review_search", metrics, model=config.SEARCH_MODEL, seed=config.RANDOM_SEED,
+                settings={"collection": len(texts), "how_questions_were_made": saved["how_made"]})
+    print(json.dumps(metrics, indent=2))
+
+
+if __name__ == "__main__":
+    main()

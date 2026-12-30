@@ -1,0 +1,24 @@
+{
+  "name": "review_search",
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "collection": 5000,
+    "how_questions_were_made": "70 reviews of 15 to 60 words were drawn at random from products that no model was trained on. For each review with something specific to ask about, one question was written after reading it. That review is the only answer counted as right. The questions were not written by shoppers, and other reviews may also answer them, so the results are only useful for comparing two searches."
+  },
+  "metrics": {
+    "keyword": {
+      "questions": 61,
+      "found_in_top_1": 0.2131,
+      "found_in_top_10": 0.5246,
+      "mean_reciprocal_rank": 0.3018
+    },
+    "meaning": {
+      "questions": 61,
+      "found_in_top_1": 0.3934,
+      "found_in_top_10": 0.7541,
+      "mean_reciprocal_rank": 0.4951
+    }
+  }
+}

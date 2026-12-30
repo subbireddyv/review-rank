@@ -1,0 +1,249 @@
+{
+  "how_made": "70 reviews of 15 to 60 words were drawn at random from products that no model was trained on. For each review with something specific to ask about, one question was written after reading it. That review is the only answer counted as right. The questions were not written by shoppers, and other reviews may also answer them, so the results are only useful for comparing two searches.",
+  "questions": [
+    {
+      "question": "my own controller so I do not have to share when playing games with my husband",
+      "review": "421e0d311065294e"
+    },
+    {
+      "question": "slim tablet cover that takes up little shelf space",
+      "review": "934ad72599809342"
+    },
+    {
+      "question": "router that handles security cameras without a difficult setup",
+      "review": "62ecd8fd583e6958"
+    },
+    {
+      "question": "cheap scope that comes with a small stand",
+      "review": "fc1f2ae90c25a998"
+    },
+    {
+      "question": "company started billing me after promising free service for life",
+      "review": "53976039c9022e9f"
+    },
+    {
+      "question": "long video cable used by the military overseas",
+      "review": "823353bf61e1de9b"
+    },
+    {
+      "question": "the instructions for putting it on came after I had already done it",
+      "review": "e42aa706863d3494"
+    },
+    {
+      "question": "USB extension that does not fail like other ones",
+      "review": "fad29bdec6f1642f"
+    },
+    {
+      "question": "boost the TV antenna signal for several rooms",
+      "review": "9784e226e8a21d7c"
+    },
+    {
+      "question": "play music in an old work van that only has a radio",
+      "review": "8e1ab4f9d8ddae6d"
+    },
+    {
+      "question": "inexpensive portable music player with good sound",
+      "review": "d4547989cb241cae"
+    },
+    {
+      "question": "so cheap that I do not mind if it breaks",
+      "review": "d2fca494c1def942"
+    },
+    {
+      "question": "reliable gigabit network switch with many devices connected",
+      "review": "4123ecc52213e071"
+    },
+    {
+      "question": "quick to fit and working without problems",
+      "review": "7b67b4be30210bbb"
+    },
+    {
+      "question": "does an optical audio cable just work",
+      "review": "2f7632f031a895e9"
+    },
+    {
+      "question": "tablet cannot run normal desktop programs",
+      "review": "8832f75e48daad93"
+    },
+    {
+      "question": "screen protector that lasts for months without scratches",
+      "review": "38d06020194635d1"
+    },
+    {
+      "question": "laptop cover comes loose on one side",
+      "review": "1b33bc099e449556"
+    },
+    {
+      "question": "music player case that works with toy bricks",
+      "review": "c18d9779d42c0356"
+    },
+    {
+      "question": "cable to connect a Google TV box to a television",
+      "review": "9ee0cc1fbe5a6925"
+    },
+    {
+      "question": "case was the wrong size for my tablet",
+      "review": "af6f97288ccb00eb"
+    },
+    {
+      "question": "TV for a home gym",
+      "review": "d047b53008294ad8"
+    },
+    {
+      "question": "camera bag that is too small for several lenses",
+      "review": "6bc5da5a4220b346"
+    },
+    {
+      "question": "spare lens cap and charging port cover for a camera",
+      "review": "12c6b0206a9b9442"
+    },
+    {
+      "question": "antenna wire to run through a vehicle",
+      "review": "a623619c523c632d"
+    },
+    {
+      "question": "leather case that does not stand up well",
+      "review": "84533613c54533d1"
+    },
+    {
+      "question": "show my iPad on the television",
+      "review": "bf7f9f759a5290c4"
+    },
+    {
+      "question": "protect lenses and improve photos in low light",
+      "review": "3e32e3b36ecad06c"
+    },
+    {
+      "question": "wire broke quickly because the material is weak",
+      "review": "9a3bfb249c300d53"
+    },
+    {
+      "question": "cheap earphones with good sound and different ear tips",
+      "review": "3859c165845e2369"
+    },
+    {
+      "question": "e-reader cover that switches the screen off when closed",
+      "review": "7c70eefd6253f177"
+    },
+    {
+      "question": "good camera for less money than in the shop",
+      "review": "078d03794eb1fd7c"
+    },
+    {
+      "question": "headset for music and computer games",
+      "review": "b8380e67d6197345"
+    },
+    {
+      "question": "boxes to store loose hard drives",
+      "review": "6e7babb008de3f41"
+    },
+    {
+      "question": "best gamepad for PS3",
+      "review": "59cee47194068365"
+    },
+    {
+      "question": "rotating iPad mini case in purple",
+      "review": "a8b1934ae7461c48"
+    },
+    {
+      "question": "protect an e-reader on a trip",
+      "review": "c9832e58c9e9cae6"
+    },
+    {
+      "question": "memory card that also works as a USB stick",
+      "review": "f47afb5a66315f0f"
+    },
+    {
+      "question": "camera takes good photos but is confusing to use",
+      "review": "201465af7f869edd"
+    },
+    {
+      "question": "laptop bag gets too full with a charger and mouse",
+      "review": "6e6316bef8f76ac7"
+    },
+    {
+      "question": "spare battery for a camcorder on holiday",
+      "review": "2e1bf8f0efd4d209"
+    },
+    {
+      "question": "pet destroyed the old one so I bought another",
+      "review": "f12b0302ffcae4e8"
+    },
+    {
+      "question": "are expensive HDMI cables worth the money",
+      "review": "790d85c805478946"
+    },
+    {
+      "question": "GPS case is bulky and has too much room",
+      "review": "e7230b86c07afc7f"
+    },
+    {
+      "question": "flash drive with too little storage",
+      "review": "d7f5cae2a74a4e8e"
+    },
+    {
+      "question": "make internet phone calls without turning the computer on",
+      "review": "1a71eaced256656c"
+    },
+    {
+      "question": "how small should a pocket camera be",
+      "review": "20aa39ea6114e5b3"
+    },
+    {
+      "question": "GPS no longer gets news and movie times",
+      "review": "e68b539fff6002c1"
+    },
+    {
+      "question": "case for someone who is hard to please",
+      "review": "8c96082961fefc84"
+    },
+    {
+      "question": "extend wifi range at home",
+      "review": "0484bde87b4aeb56"
+    },
+    {
+      "question": "connect bare hard drives to a laptop over USB 3",
+      "review": "d14d77c42dd5fbba"
+    },
+    {
+      "question": "connectors that fit wall plates well",
+      "review": "241026e8da2d505c"
+    },
+    {
+      "question": "screen film for a Zune with spares in the pack",
+      "review": "297229c8be6f29c0"
+    },
+    {
+      "question": "computer speakers powered by USB",
+      "review": "25277d5bcf4493fc"
+    },
+    {
+      "question": "watch a camera from far away during sports games",
+      "review": "7e01910460681ca6"
+    },
+    {
+      "question": "comfortable trackball for the wrist",
+      "review": "3fe34ed327638bb1"
+    },
+    {
+      "question": "cover that props up the tablet to watch films",
+      "review": "5287e3c24ff937e0"
+    },
+    {
+      "question": "make burglars think someone is at home",
+      "review": "199f5c74ac45c077"
+    },
+    {
+      "question": "battery was faulty but the screen is great",
+      "review": "78d1e7320fa916f6"
+    },
+    {
+      "question": "pen that also works on a touchscreen",
+      "review": "27a9b166d336f30c"
+    },
+    {
+      "question": "fast charger for large spare batteries",
+      "review": "f00625be0748321a"
+    }
+  ]
+}
