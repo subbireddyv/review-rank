@@ -1,0 +1,303 @@
+{
+  "name": "fuzzy_electronics",
+  "model": "shared_256, shared_256",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "products": 3543,
+    "reviews": 139655,
+    "reviews_with_votes": 59213,
+    "early_share": 0.7,
+    "prior_reviews": 5,
+    "min_reviews_per_product": 10,
+    "repeats": 2000,
+    "rules": {
+      "votes": {
+        "sentiment_peaks": [
+          0.0,
+          0.6083,
+          1.0
+        ],
+        "helpfulness_peaks": [
+          0.0,
+          0.5284,
+          1.0
+        ],
+        "scores": [
+          [
+            4.184,
+            1.413,
+            0.516
+          ],
+          [
+            5.829,
+            5.269,
+            3.564
+          ],
+          [
+            8.123,
+            8.113,
+            8.604
+          ]
+        ],
+        "scores_without_votes": [
+          0.88,
+          4.876,
+          8.929
+        ]
+      },
+      "votes_or_predicted": {
+        "sentiment_peaks": [
+          0.0,
+          0.6778,
+          1.0
+        ],
+        "helpfulness_peaks": [
+          0.0,
+          0.3701,
+          1.0
+        ],
+        "scores": [
+          [
+            4.352,
+            1.069,
+            0.363
+          ],
+          [
+            5.765,
+            7.151,
+            3.249
+          ],
+          [
+            8.402,
+            8.89,
+            9.436
+          ]
+        ],
+        "scores_without_votes": [
+          1.5,
+          5.0,
+          8.5
+        ]
+      }
+    }
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "votes": {
+      "validation": {
+        "average_stars": {
+          "auc_later_buyer_likes_it": 0.6477,
+          "rank_correlation_with_later_stars": 0.4008
+        },
+        "average_positive": {
+          "auc_later_buyer_likes_it": 0.6372,
+          "rank_correlation_with_later_stars": 0.3431
+        },
+        "original_rules": {
+          "auc_later_buyer_likes_it": 0.6315,
+          "rank_correlation_with_later_stars": 0.322
+        },
+        "hand_written_rules": {
+          "auc_later_buyer_likes_it": 0.6274,
+          "rank_correlation_with_later_stars": 0.3242
+        },
+        "learned_rules": {
+          "auc_later_buyer_likes_it": 0.6409,
+          "rank_correlation_with_later_stars": 0.3571
+        },
+        "logistic_regression": {
+          "auc_later_buyer_likes_it": 0.6394,
+          "rank_correlation_with_later_stars": 0.3502
+        },
+        "logistic_regression_with_product": {
+          "auc_later_buyer_likes_it": 0.6392,
+          "rank_correlation_with_later_stars": 0.3495
+        }
+      },
+      "test": {
+        "average_stars": {
+          "auc_later_buyer_likes_it": 0.6626,
+          "rank_correlation_with_later_stars": 0.4786
+        },
+        "average_positive": {
+          "auc_later_buyer_likes_it": 0.6601,
+          "rank_correlation_with_later_stars": 0.4316
+        },
+        "original_rules": {
+          "auc_later_buyer_likes_it": 0.66,
+          "rank_correlation_with_later_stars": 0.4064
+        },
+        "hand_written_rules": {
+          "auc_later_buyer_likes_it": 0.6494,
+          "rank_correlation_with_later_stars": 0.3905
+        },
+        "learned_rules": {
+          "auc_later_buyer_likes_it": 0.6666,
+          "rank_correlation_with_later_stars": 0.4383
+        },
+        "logistic_regression": {
+          "auc_later_buyer_likes_it": 0.6637,
+          "rank_correlation_with_later_stars": 0.439
+        },
+        "logistic_regression_with_product": {
+          "auc_later_buyer_likes_it": 0.664,
+          "rank_correlation_with_later_stars": 0.4374
+        }
+      },
+      "auc_gain_on_test": {
+        "learned_rules_over_logistic_regression": {
+          "difference": 0.00289,
+          "95_percent_range": [
+            -0.00212,
+            0.00921
+          ],
+          "p_value": 0.3448275862068966
+        },
+        "learned_rules_over_logistic_regression_with_product": {
+          "difference": 0.00261,
+          "95_percent_range": [
+            -0.00116,
+            0.00676
+          ],
+          "p_value": 0.1679160419790105
+        },
+        "learned_rules_over_hand_written_rules": {
+          "difference": 0.0172,
+          "95_percent_range": [
+            -0.00227,
+            0.03438
+          ],
+          "p_value": 0.0769615192403798
+        },
+        "learned_rules_over_average_stars": {
+          "difference": 0.00405,
+          "95_percent_range": [
+            -0.01499,
+            0.02899
+          ],
+          "p_value": 0.862568715642179
+        },
+        "logistic_regression_over_average_stars": {
+          "difference": 0.00116,
+          "95_percent_range": [
+            -0.01539,
+            0.02192
+          ],
+          "p_value": 0.991504247876062
+        }
+      }
+    },
+    "votes_or_predicted": {
+      "validation": {
+        "average_stars": {
+          "auc_later_buyer_likes_it": 0.6477,
+          "rank_correlation_with_later_stars": 0.4008
+        },
+        "average_positive": {
+          "auc_later_buyer_likes_it": 0.6372,
+          "rank_correlation_with_later_stars": 0.3431
+        },
+        "original_rules": {
+          "auc_later_buyer_likes_it": 0.6221,
+          "rank_correlation_with_later_stars": 0.2922
+        },
+        "hand_written_rules": {
+          "auc_later_buyer_likes_it": 0.6329,
+          "rank_correlation_with_later_stars": 0.3358
+        },
+        "learned_rules": {
+          "auc_later_buyer_likes_it": 0.6397,
+          "rank_correlation_with_later_stars": 0.3561
+        },
+        "logistic_regression": {
+          "auc_later_buyer_likes_it": 0.6374,
+          "rank_correlation_with_later_stars": 0.3443
+        },
+        "logistic_regression_with_product": {
+          "auc_later_buyer_likes_it": 0.638,
+          "rank_correlation_with_later_stars": 0.3482
+        }
+      },
+      "test": {
+        "average_stars": {
+          "auc_later_buyer_likes_it": 0.6626,
+          "rank_correlation_with_later_stars": 0.4786
+        },
+        "average_positive": {
+          "auc_later_buyer_likes_it": 0.6601,
+          "rank_correlation_with_later_stars": 0.4316
+        },
+        "original_rules": {
+          "auc_later_buyer_likes_it": 0.6439,
+          "rank_correlation_with_later_stars": 0.3818
+        },
+        "hand_written_rules": {
+          "auc_later_buyer_likes_it": 0.6569,
+          "rank_correlation_with_later_stars": 0.4149
+        },
+        "learned_rules": {
+          "auc_later_buyer_likes_it": 0.6624,
+          "rank_correlation_with_later_stars": 0.4298
+        },
+        "logistic_regression": {
+          "auc_later_buyer_likes_it": 0.6584,
+          "rank_correlation_with_later_stars": 0.4309
+        },
+        "logistic_regression_with_product": {
+          "auc_later_buyer_likes_it": 0.6629,
+          "rank_correlation_with_later_stars": 0.4316
+        }
+      },
+      "auc_gain_on_test": {
+        "learned_rules_over_logistic_regression": {
+          "difference": 0.00401,
+          "95_percent_range": [
+            -0.00255,
+            0.01174
+          ],
+          "p_value": 0.28785607196401797
+        },
+        "learned_rules_over_logistic_regression_with_product": {
+          "difference": -0.00052,
+          "95_percent_range": [
+            -0.00696,
+            0.00488
+          ],
+          "p_value": 0.9405297351324338
+        },
+        "learned_rules_over_hand_written_rules": {
+          "difference": 0.00549,
+          "95_percent_range": [
+            -0.01346,
+            0.02015
+          ],
+          "p_value": 0.5157421289355323
+        },
+        "learned_rules_over_average_stars": {
+          "difference": -0.00015,
+          "95_percent_range": [
+            -0.01817,
+            0.02376
+          ],
+          "p_value": 0.9035482258870565
+        },
+        "logistic_regression_over_average_stars": {
+          "difference": -0.00415,
+          "95_percent_range": [
+            -0.01837,
+            0.01363
+          ],
+          "p_value": 0.55872063968016
+        }
+      }
+    }
+  }
+}
