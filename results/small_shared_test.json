@@ -1,0 +1,106 @@
+{
+  "name": "small_shared_test",
+  "model": "nreimers/MiniLM-L6-H384-uncased",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "name": "small_shared",
+    "encoder": "nreimers/MiniLM-L6-H384-uncased",
+    "tasks": [
+      "sentiment",
+      "helpfulness"
+    ],
+    "max_len": 128,
+    "lstm": false,
+    "epochs": 3,
+    "batch_size": 32,
+    "learning_rate": 5e-05,
+    "test": true,
+    "temperature": 1.1986,
+    "offsets": [
+      0.8,
+      0.7,
+      0.0
+    ],
+    "validation_loss": [
+      {
+        "sentiment": 0.40080246329307556,
+        "helpfulness": 0.4998343586921692
+      },
+      {
+        "sentiment": 0.337066650390625,
+        "helpfulness": 0.4906156659126282
+      },
+      {
+        "sentiment": 0.356473833322525,
+        "helpfulness": 0.49139603972435
+      }
+    ],
+    "training_seconds": 558,
+    "measured_on": "test"
+  },
+  "metrics": {
+    "sentiment": {
+      "reviews": 14971,
+      "accuracy": 0.8773,
+      "macro_f1": 0.6517,
+      "f1_per_class": {
+        "Negative": 0.7065,
+        "Neutral": 0.3045,
+        "Positive": 0.9441
+      },
+      "auc": 0.9125,
+      "confusion_matrix": [
+        [
+          1112,
+          241,
+          345
+        ],
+        [
+          207,
+          298,
+          690
+        ],
+        [
+          131,
+          223,
+          11724
+        ]
+      ],
+      "with_offsets": {
+        "reviews": 14971,
+        "accuracy": 0.8662,
+        "macro_f1": 0.6638,
+        "f1_per_class": {
+          "Negative": 0.7103,
+          "Neutral": 0.3409,
+          "Positive": 0.9402
+        },
+        "auc": 0.9125,
+        "confusion_matrix": [
+          [
+            1173,
+            311,
+            214
+          ],
+          [
+            244,
+            414,
+            537
+          ],
+          [
+            188,
+            509,
+            11381
+          ]
+        ]
+      }
+    },
+    "helpfulness": {
+      "reviews": 9000,
+      "mean_absolute_error": 0.1612,
+      "root_mean_squared_error": 0.222,
+      "rank_correlation": 0.4543
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "helpfulness_256_val",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "name": "helpfulness_256",
+    "encoder": "distilbert-base-uncased",
+    "tasks": [
+      "helpfulness"
+    ],
+    "max_len": 256,
+    "lstm": false,
+    "epochs": 2,
+    "batch_size": 32,
+    "learning_rate": 3e-05,
+    "test": true,
+    "validation_loss": [
+      {
+        "helpfulness": 0.4827030301094055
+      },
+      {
+        "helpfulness": 0.4817461371421814
+      }
+    ],
+    "training_seconds": 623,
+    "measured_on": "val"
+  },
+  "metrics": {
+    "helpfulness": {
+      "reviews": 9000,
+      "mean_absolute_error": 0.1555,
+      "root_mean_squared_error": 0.2155,
+      "rank_correlation": 0.5104
+    }
+  }
+}

@@ -78,7 +78,7 @@ def main(argv=None):
     # As many of each label, because removing words rarely changes a clearly positive review.
     texts = short.groupby("label").sample(REVIEWS // 3, random_state=config.RANDOM_SEED)["text"].tolist()
     metrics = check_explanations(texts, model_probabilities(args.sentiment))
-    save_result("explanations", metrics, model=args.sentiment, seed=config.RANDOM_SEED,
+    save_result(f"explanations_{args.sentiment}", metrics, model=args.sentiment, seed=config.RANDOM_SEED,
                 settings={"method": "remove one word at a time", "share_removed": SHARE_REMOVED,
                           "measured_on": "validation reviews of 10 to 60 words, equal labels"})
     print(metrics)
