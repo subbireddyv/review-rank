@@ -1,12 +1,18 @@
 # ReviewRank: Product Recommendations from Customer Reviews
 
+## In short
+
+ReviewRank reads a product review, works out how positive and how helpful it is, and turns that into a score from
+0 to 10 with rules a person can read; it also recommends products to each user. The best model labels 87.7% of
+14,971 unseen reviews correctly, compared with 85.2% for a simple word-counting model and 80.7% for always answering
+"positive". The most interesting finding is that the LSTM, the extra layer the project was once named after, takes 28%
+more training time and brings no clear gain over a single simple layer, so it was removed. I built the language models,
+the recommender, a demo that runs in the browser, and the CI that tests every push and blocks a worse model before a
+release.
+
 ![A made-up review is typed into the demo page. The page shows a score of 1.1 out of 10, the sentiment, the words that decided it and the fuzzy rules used.](docs/demo.gif)
 
 *The demo page, recorded on a laptop at real speed with a made-up review.*
-
-Reads a product review, works out how positive and how helpful it is, and turns that into a score from
-0 to 10 with fuzzy rules you can read. A recommender ranks products for each user. Every part is compared
-with something simpler, and what did not help is reported too.
 
 **Live demo:** coming soon
 
@@ -15,9 +21,21 @@ with something simpler, and what did not help is reported too.
 The project began as "Fuzzy BERT LSTM", a frozen BERT with an LSTM on top. The LSTM was removed: on the
 fine-tuned model it does not clearly beat a single linear layer, and it costs more time.
 
+- **Frozen** means that the language model stays as it was downloaded, and only the new layer on top learns.
+- **Fine-tuned** means that the language model itself also learns from the reviews.
+
 ## Results
 
-Every number comes from a file in [`results/`](results). Sentiment on the same 14,971 test reviews:
+Every number comes from a file in [`results/`](results). Four words used in the table:
+
+- **Macro F1** is the average of one score per label, from 0 to 1, which is high only if the model finds most reviews
+  of that label and is usually right when it names it.
+- **AUC** is the chance that a review with a label gets a higher score for it than a review without it, averaged over
+  the labels, where 0.5 is guessing.
+- A **seed** is the number that fixes the random choices of a training run, so three seeds mean three separate runs.
+- **Offsets** are small fixed bonuses for the rarer labels, added before the model picks its answer.
+
+Sentiment on the same 14,971 test reviews:
 
 | Model | Accuracy | Macro F1 | AUC |
 |---|---|---|---|
@@ -29,7 +47,7 @@ Every number comes from a file in [`results/`](results). Sentiment on the same 1
 | **DistilBERT, sentiment and helpfulness, 3 seeds** | **87.7% ± 0.4** | **0.705 ± 0.008** | **0.933 ± 0.003** |
 
 Four out of five reviews are positive, so accuracy alone says little. Macro F1 counts the three labels
-equally. Except for the first two rows, decision offsets chosen on validation reviews are used.
+equally. All rows except the first two use offsets, which were chosen on validation reviews.
 
 The same models on other products, without more training: macro F1 0.715 on Home and Kitchen and 0.699 on
 Toys and Games. Neither differs clearly from the 0.705 on Electronics.
@@ -51,6 +69,9 @@ encoder included.
 
 ### What helped and what did not
 
+**NDCG@10** scores a list of ten recommended products from 0 to 1, and is higher when products the user really went on
+to like are in the list and near its top.
+
 | Idea | Compared with | Result | Kept |
 |---|---|---|---|
 | Fine-tuning DistilBERT | TF-IDF | macro F1 0.705 ± 0.008 instead of 0.650 | yes |
@@ -64,7 +85,7 @@ encoder included.
 | Review text in the ranking | similar users alone | no clear gain | no |
 | Fuzzy score in the ranking | similar users alone | best weight is 0 | no |
 | Review search by meaning | keyword search | right review in the top 10 for 75.4% instead of 52.5% | yes, but not in the demo |
-| Highlighted words | random words | removing them changes 50.4% of answers instead of 10.8% | yes |
+| Highlighted words, large model | random words | removing them changes 50.4% of answers instead of 10.8% | yes |
 
 The fuzzy score explains a product. It does not predict better than the plain average of the stars.
 
