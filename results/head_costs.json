@@ -1,0 +1,48 @@
+{
+  "name": "head_costs",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-30",
+  "seed": 42,
+  "settings": {
+    "reviews": 256,
+    "batch_size": 32,
+    "max_tokens": 256,
+    "average_tokens": 112.8,
+    "rounds": 10,
+    "measured_on": "NVIDIA GeForce RTX 3050 Laptop GPU"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "none": {
+      "head_parameters": 2307,
+      "encoder_parameters": 66362880,
+      "training_ms_per_review": 4.863,
+      "prediction_ms_per_review": 1.264
+    },
+    "linear": {
+      "head_parameters": 2307,
+      "encoder_parameters": 66362880,
+      "training_ms_per_review": 5.071,
+      "prediction_ms_per_review": 1.346
+    },
+    "dense": {
+      "head_parameters": 2102891,
+      "encoder_parameters": 66362880,
+      "training_ms_per_review": 5.531,
+      "prediction_ms_per_review": 1.527
+    },
+    "lstm": {
+      "head_parameters": 2102787,
+      "encoder_parameters": 66362880,
+      "training_ms_per_review": 6.474,
+      "prediction_ms_per_review": 1.714
+    }
+  }
+}
