@@ -1,0 +1,102 @@
+name: Release
+
+# A new version: push a tag such as v1.0.0.
+# Rolling back: run this by hand with an older tag. The older page and model go live again.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to put online
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  check:
+    uses: ./.github/workflows/model-check.yml
+    with:
+      ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+  build:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - name: Get the model package
+        run: python3 get_model.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build the page and test it
+        run: |
+          npm ci --ignore-scripts
+          VERSION="$TAG" node build.mjs
+          node check_page.mjs
+        working-directory: demo
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with: { path: demo/site }
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Only this job may change the release and the public page.
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    outputs:
+      page: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Attach the model, results and model card
+        # During a rollback the release already exists and stays as it was.
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then exit 0; fi
+          python3 get_model.py
+          zip -qr results.zip results
+          gh release create "$TAG" dist/demo-model.zip results.zip MODEL_CARD.md --title "$TAG" --notes-file MODEL_CARD.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  verify:
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26 }
+      - name: Open the live page and check one prediction
+        run: |
+          npm ci --ignore-scripts
+          EXPECTED_VERSION="$TAG" node check_page.mjs "$PAGE"
+        working-directory: demo
+        env:
+          PAGE: ${{ needs.publish.outputs.page }}

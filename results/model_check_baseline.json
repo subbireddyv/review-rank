@@ -1,0 +1,20 @@
+{
+  "name": "model_check_baseline",
+  "model": "TF-IDF + logistic regression, with offsets",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "reviews": 2000,
+    "repeats": 500
+  },
+  "metrics": {
+    "accuracy": 0.861,
+    "macro_f1": 0.6556,
+    "auc": 0.9115,
+    "standard_error": {
+      "accuracy": 0.0075,
+      "macro_f1": 0.0155,
+      "auc": 0.0074
+    }
+  }
+}

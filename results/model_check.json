@@ -1,0 +1,39 @@
+{
+  "name": "model_check",
+  "model": "small_shared, int8 ONNX package",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "reviews": 2000,
+    "program": "demo/check_model.mjs",
+    "limits": "model_check.json",
+    "damaged": "noise with a standard deviation of 12 added to the 8-bit encoder weights, to show that a worse model is blocked"
+  },
+  "metrics": {
+    "released": {
+      "model": "small_shared",
+      "reviews": 2000,
+      "accuracy": 0.869,
+      "macro_f1": 0.6612477494202246,
+      "auc": 0.9144086301644756,
+      "megabytes": 23.635877,
+      "passed": true,
+      "reasons": []
+    },
+    "damaged": {
+      "model": "small_shared",
+      "reviews": 2000,
+      "accuracy": 0.8405,
+      "macro_f1": 0.4372628431871883,
+      "auc": 0.847975437825792,
+      "megabytes": 23.635877,
+      "passed": false,
+      "reasons": [
+        "macro_f1 0.4373 does not beat TF-IDF at 0.6556",
+        "macro_f1 0.4373 is below 0.6512, the released model minus the allowed drop",
+        "auc 0.8480 does not beat TF-IDF at 0.9115",
+        "auc 0.8480 is below 0.9094, the released model minus the allowed drop"
+      ]
+    }
+  }
+}

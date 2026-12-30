@@ -1,0 +1,62 @@
+name: Model check
+
+# Tests the packaged model of a version on fixed test reviews. Blocks it if it is worse than TF-IDF or
+# than the released model. The limits and their reasons are in model_check.json.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag to check
+        default: master
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15.3"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: demo/package-lock.json
+      - name: Install
+        run: |
+          pip install torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt
+          npm ci --ignore-scripts --prefix demo
+      - name: Get the model package
+        run: python get_model.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # The dataset file rarely changes, so the site of its owner is asked only once.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: data/first_rows.json.gz
+          key: first-rows-1
+      - name: Make the fixed sample
+        run: python make_check_sample.py
+      - name: Compare with the limits
+        run: node demo/check_model.mjs dist/model dist/check_sample.json dist/model_check_report.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: model-check-report
+          path: dist/model_check_report.json
+          if-no-files-found: ignore

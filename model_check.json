@@ -1,0 +1,21 @@
+{
+  "sample": "2,000 of the 14,971 test reviews, drawn with seed 42 by make_check_sample.py",
+  "metrics": {
+    "macro_f1": {
+      "tfidf": 0.6556,
+      "released": 0.6612,
+      "allowed_drop": 0.01,
+      "reason": "A model of 24 MB is only worth loading if it beats TF-IDF, which needs no neural network. Both models read the same 2,000 reviews, so small drops are not luck of the draw, but 0.01 leaves room for a harmless change such as a new export."
+    },
+    "auc": {
+      "tfidf": 0.9115,
+      "released": 0.9144,
+      "allowed_drop": 0.005,
+      "reason": "The fuzzy score uses the probabilities, not only the answers, so their order has to stay good as well. AUC moves less than macro F1, so less drop is allowed."
+    }
+  },
+  "largest_model_mb": {
+    "value": 30,
+    "reason": "Phones load the model over mobile data. The current one has 24 MB."
+  }
+}
