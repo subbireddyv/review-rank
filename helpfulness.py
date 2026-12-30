@@ -5,10 +5,13 @@ import os
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import Ridge
 from sklearn.model_selection import train_test_split
 
 import config
 from data_loader import choose_users, drop_copies, first_products, preprocess, read_reviews
+from results_file import save_result
 
 MIN_VOTES = 5
 MAX_REVIEWS = 60_000
@@ -44,3 +47,26 @@ def helpfulness_metrics(actual, predicted):
         "root_mean_squared_error": round(float(np.sqrt(((actual - predicted) ** 2).mean())), 4),
         "rank_correlation": None if constant else round(float(spearmanr(actual, predicted).statistic), 4),
     }
+
+
+def measure_baselines():
+    train_df, val_df, test_df = load_voted_reviews()
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=200_000, sublinear_tf=True)
+    features = vectorizer.fit_transform(train_df["text"])
+    ridge = Ridge(alpha=3.0, solver="sag", random_state=config.RANDOM_SEED)
+    ridge.fit(features, train_df["helpful_ratio"])
+    average = train_df["helpful_ratio"].mean()
+    metrics = {}
+    for split, df in (("validation", val_df), ("test", test_df)):
+        predicted = np.clip(ridge.predict(vectorizer.transform(df["text"])), 0, 1)
+        metrics[split] = {
+            "average": helpfulness_metrics(df["helpful_ratio"], np.full(len(df), average)),
+            "tfidf_ridge": helpfulness_metrics(df["helpful_ratio"], predicted),
+        }
+    save_result("baseline_helpfulness", metrics, model="average, TF-IDF + ridge", seed=config.RANDOM_SEED,
+                settings={"min_votes": MIN_VOTES, "training_reviews": len(train_df), "alpha": 3.0})
+    print(metrics)
+
+
+if __name__ == "__main__":
+    measure_baselines()
