@@ -35,6 +35,10 @@ jobs:
         run: pytest --ignore tests/test_pipeline.py
       - name: Tiny training run from start to finish
         run: pytest tests/test_pipeline.py
+      - name: Published tables match the saved results
+        run: |
+          python rebuild.py
+          git diff --exit-code docs/results.md
 
   demo:
     runs-on: ubuntu-24.04
