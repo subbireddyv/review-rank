@@ -1,5 +1,9 @@
 # ReviewRank: Product Recommendations from Customer Reviews
 
+![A made-up review is typed into the demo page. The page shows a score of 1.1 out of 10, the sentiment, the words that decided it and the fuzzy rules used.](docs/demo.gif)
+
+*The demo page, recorded on a laptop at real speed with a made-up review.*
+
 Reads a product review, works out how positive and how helpful it is, and turns that into a score from
 0 to 10 with fuzzy rules you can read. A recommender ranks products for each user. Every part is compared
 with something simpler, and what did not help is reported too.
