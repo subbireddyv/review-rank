@@ -24,12 +24,24 @@ def small_data(dataset, tiny_bert, monkeypatch):
 
 
 def test_two_tasks_with_lstm_run_from_start_to_finish(small_data):
-    finetune.main([*small_data, "--name", "both", "--tasks", "sentiment", "helpfulness", "--lstm",
+    finetune.main([*small_data, "--name", "both", "--tasks", "sentiment", "helpfulness", "--lstm", "--stars",
                    "--epochs", "1", "--test"])
     saved = load_result("both_test")
     assert set(saved["metrics"]) == {"sentiment", "helpfulness"}
     assert saved["settings"]["measured_on"] == "test"
     json.dumps(saved)
+
+
+def test_stars_reach_only_the_helpfulness_output(tiny_bert):
+    model = ReviewModel.from_pretrained(
+        str(tiny_bert), tasks=("sentiment", "helpfulness"), use_stars=True).eval()
+    words, mask = torch.randint(5, 20, (2, 8)), torch.ones(2, 8, dtype=torch.long)
+    low, high = torch.tensor([1, 1]), torch.tensor([5, 5])
+    with torch.no_grad():
+        sentiment, helpfulness = ([model(words, mask, task, stars) for stars in (low, high)]
+                                  for task in ("sentiment", "helpfulness"))
+    assert torch.equal(*sentiment)
+    assert not torch.equal(*helpfulness)
 
 
 def test_stopped_run_gives_the_same_model_as_one_run(small_data, monkeypatch):

@@ -1,0 +1,46 @@
+{
+  "name": "helpfulness_256_stars_seed44_val",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-30",
+  "seed": 44,
+  "settings": {
+    "name": "helpfulness_256_stars_seed44",
+    "encoder": "distilbert-base-uncased",
+    "tasks": [
+      "helpfulness"
+    ],
+    "max_len": 256,
+    "lstm": false,
+    "stars": true,
+    "epochs": 2,
+    "batch_size": 32,
+    "learning_rate": 3e-05,
+    "test": true,
+    "validation_loss": [
+      {
+        "helpfulness": 0.47682297229766846
+      },
+      {
+        "helpfulness": 0.47614139318466187
+      }
+    ],
+    "training_seconds": 657,
+    "measured_on": "val"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "helpfulness": {
+      "reviews": 9000,
+      "mean_absolute_error": 0.1523,
+      "root_mean_squared_error": 0.2108,
+      "rank_correlation": 0.5347
+    }
+  }
+}

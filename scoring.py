@@ -18,7 +18,8 @@ def load_finetuned(name):
     """Return the model, its tokenizer and the settings it was trained with."""
     settings = load_result(f"{name}_val")["settings"]
     encoder = AutoModel.from_config(AutoConfig.from_pretrained(settings["encoder"]))
-    model = ReviewModel(encoder, tasks=settings["tasks"], use_lstm=settings["lstm"])
+    model = ReviewModel(encoder, tasks=settings["tasks"], use_lstm=settings["lstm"],
+                        use_stars=settings.get("stars", False))
     weights = torch.load(os.path.join(config.MODEL_DIR, f"{name}_best.pt"), map_location="cpu",
                          weights_only=True)
     model.load_state_dict(weights)

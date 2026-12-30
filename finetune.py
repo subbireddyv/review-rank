@@ -19,7 +19,7 @@ from data_loader import pad_batch, prepare_data
 from decision import choose_offsets, choose_temperature, decide, softmax
 from evaluate import sentiment_metrics
 from helpfulness import helpfulness_metrics, load_voted_reviews
-from results_file import save_result
+from results_file import save_predictions, save_result
 from review_model import ReviewModel
 from train import get_device, save_atomically
 
@@ -37,6 +37,7 @@ def parse_args(argv=None):
     parser.add_argument("--tasks", nargs="+", choices=["sentiment", "helpfulness"], default=["sentiment"])
     parser.add_argument("--max-len", type=int, default=128)
     parser.add_argument("--lstm", action="store_true", help="read every word with an LSTM")
+    parser.add_argument("--stars", action="store_true", help="show the stars to the helpfulness output")
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=3e-5)
@@ -51,11 +52,14 @@ class TaskData:
     def __init__(self, df, target, tokenizer, max_len):
         self.tokens = tokenizer(df["text"].tolist(), max_length=max_len, truncation=True)["input_ids"]
         self.targets = df[target].to_numpy()
+        self.stars = df["rating"].to_numpy() if "rating" in df else None
         self.lengths = np.array([len(tokens) for tokens in self.tokens])
 
     def batch(self, rows, device):
         batch = pad_batch([(self.tokens[i], self.targets[i]) for i in rows])
-        return {name: values.to(device, non_blocking=True) for name, values in batch.items()}
+        batch["stars"] = None if self.stars is None else torch.tensor(self.stars[rows])
+        return {name: values if values is None else values.to(device, non_blocking=True)
+                for name, values in batch.items()}
 
 
 def load_task(task):
@@ -108,7 +112,7 @@ def predict_logits(model, data, task, device):
         start += len(rows)
         batch = data.batch(rows, device)
         with autocast(device):
-            logits = model(batch["input_ids"], batch["attention_mask"], task)
+            logits = model(batch["input_ids"], batch["attention_mask"], task, batch["stars"])
         outputs[rows] = logits.float().cpu().numpy()
     return outputs
 
@@ -156,7 +160,7 @@ def train(model, train_sets, val_sets, args, device):
             task, rows = plan[step]
             batch = train_sets[task].batch(rows, device)
             with autocast(device):
-                outputs = model(batch["input_ids"], batch["attention_mask"], task)
+                outputs = model(batch["input_ids"], batch["attention_mask"], task, batch["stars"])
             loss = loss_for(task, outputs, batch["label"])
             optimizer.zero_grad()
             loss.backward()
@@ -197,10 +201,25 @@ def measure_sentiment(val_logits, val_labels, logits, labels):
     return metrics, {"temperature": temperature, "offsets": offsets.tolist()}
 
 
+def test_answers(test_sets, logits, fitted):
+    """The final answers on the test reviews in a compact form, next to the right ones."""
+    answers = {}
+    for task, data in test_sets.items():
+        values = logits[f"test_{task}"]
+        if task == "sentiment":
+            probabilities = softmax(values / fitted["temperature"])
+            answers["sentiment"] = decide(probabilities, np.array(fitted["offsets"])).astype(np.int8)
+            answers["sentiment_labels"] = data.targets.astype(np.int8)
+        else:
+            answers["helpfulness"] = (1 / (1 + np.exp(-values[:, 0]))).astype(np.float32)
+            answers["helpfulness_actual"] = data.targets.astype(np.float32)
+    return answers
+
+
 def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    for library in ("httpx", "transformers", "kernels"):
+    for library in ("httpx", "transformers"):
         logging.getLogger(library).setLevel(logging.WARNING)
     device = get_device()
     torch.manual_seed(args.seed)
@@ -212,7 +231,8 @@ def main(argv=None):
             if split != "test" or args.test:
                 sets[split][task] = TaskData(df, target, tokenizer, args.max_len)
 
-    model = ReviewModel.from_pretrained(args.encoder, tasks=args.tasks, use_lstm=args.lstm).to(device)
+    model = ReviewModel.from_pretrained(args.encoder, tasks=args.tasks, use_lstm=args.lstm,
+                                        use_stars=args.stars).to(device)
     progress = train(model, sets["train"], sets["val"], args, device)
 
     fitted, logits_to_save = {}, {}
@@ -233,6 +253,8 @@ def main(argv=None):
         settings.pop("seed")
         save_result(f"{args.name}_{split}", metrics, model=args.encoder, seed=args.seed, settings=settings)
         logger.info("%s %s %s", args.name, split, metrics)
+    if args.test:
+        save_predictions(f"{args.name}_test", **test_answers(sets["test"], logits_to_save, fitted))
     np.savez(os.path.join(config.MODEL_DIR, f"{args.name}_logits.npz"), **logits_to_save)
 
 

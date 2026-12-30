@@ -28,10 +28,12 @@ def average_seeds(model):
     """The first seed has the plain name of the model, the others end with their seed."""
     runs = [model] + [f"{model}_seed{seed}" for seed in SEEDS[1:]]
     tests = [load_result(f"{run}_test")["metrics"] for run in runs]
-    sentiment = [test["sentiment"] for test in tests]
-    names = ("accuracy", "macro_f1", "auc")
-    metrics = {"most_likely_class": spread(sentiment, names),
-               "with_offsets": spread([run["with_offsets"] for run in sentiment], names)}
+    metrics = {}
+    if "sentiment" in tests[0]:
+        sentiment = [test["sentiment"] for test in tests]
+        names = ("accuracy", "macro_f1", "auc")
+        metrics = {"most_likely_class": spread(sentiment, names),
+                   "with_offsets": spread([run["with_offsets"] for run in sentiment], names)}
     if "helpfulness" in tests[0]:
         metrics["helpfulness"] = spread([test["helpfulness"] for test in tests],
                                         ("mean_absolute_error", "rank_correlation"))
@@ -78,5 +80,5 @@ def count_reviews():
 if __name__ == "__main__":
     print(count_reviews())
     print(compare_lstm())
-    for model in ("distilbert_256", "shared_256"):
+    for model in ("distilbert_256", "shared_256", "helpfulness_256", "helpfulness_256_stars"):
         print(model, average_seeds(model))

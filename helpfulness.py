@@ -4,10 +4,12 @@ import os
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import hstack
 from scipy.stats import spearmanr
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import OneHotEncoder
 
 import config
 from data_loader import choose_users, drop_copies, first_products, preprocess, read_reviews
@@ -56,14 +58,24 @@ def measure_baselines():
     ridge = Ridge(alpha=3.0, solver="sag", random_state=config.RANDOM_SEED)
     ridge.fit(features, train_df["helpful_ratio"])
     average = train_df["helpful_ratio"].mean()
+    by_stars = train_df.groupby("rating")["helpful_ratio"].mean()
+    encoder = OneHotEncoder().fit(train_df[["rating"]])
+    ridge_with_stars = Ridge(alpha=3.0, solver="sag", random_state=config.RANDOM_SEED)
+    ridge_with_stars.fit(hstack([features, encoder.transform(train_df[["rating"]])]).tocsr(),
+                         train_df["helpful_ratio"])
     metrics = {}
     for split, df in (("validation", val_df), ("test", test_df)):
-        predicted = np.clip(ridge.predict(vectorizer.transform(df["text"])), 0, 1)
+        words = vectorizer.transform(df["text"])
+        predicted = np.clip(ridge.predict(words), 0, 1)
+        both = hstack([words, encoder.transform(df[["rating"]])]).tocsr()
+        predicted_with_stars = np.clip(ridge_with_stars.predict(both), 0, 1)
         metrics[split] = {
             "average": helpfulness_metrics(df["helpful_ratio"], np.full(len(df), average)),
+            "average_for_these_stars": helpfulness_metrics(df["helpful_ratio"], df["rating"].map(by_stars)),
             "tfidf_ridge": helpfulness_metrics(df["helpful_ratio"], predicted),
+            "tfidf_ridge_with_stars": helpfulness_metrics(df["helpful_ratio"], predicted_with_stars),
         }
-    save_result("baseline_helpfulness", metrics, model="average, TF-IDF + ridge", seed=config.RANDOM_SEED,
+    save_result("baseline_helpfulness", metrics, model="averages, TF-IDF + ridge", seed=config.RANDOM_SEED,
                 settings={"min_votes": MIN_VOTES, "training_reviews": len(train_df), "alpha": 3.0})
     print(metrics)
 

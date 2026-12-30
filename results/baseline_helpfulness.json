@@ -1,12 +1,20 @@
 {
   "name": "baseline_helpfulness",
-  "model": "average, TF-IDF + ridge",
-  "date": "2026-12-29",
+  "model": "averages, TF-IDF + ridge",
+  "date": "2026-12-30",
   "seed": 42,
   "settings": {
     "min_votes": 5,
     "training_reviews": 41914,
     "alpha": 3.0
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
   },
   "metrics": {
     "validation": {
@@ -16,11 +24,23 @@
         "root_mean_squared_error": 0.2607,
         "rank_correlation": null
       },
+      "average_for_these_stars": {
+        "reviews": 9000,
+        "mean_absolute_error": 0.1747,
+        "root_mean_squared_error": 0.2325,
+        "rank_correlation": 0.4096
+      },
       "tfidf_ridge": {
         "reviews": 9000,
         "mean_absolute_error": 0.1667,
         "root_mean_squared_error": 0.2207,
         "rank_correlation": 0.4922
+      },
+      "tfidf_ridge_with_stars": {
+        "reviews": 9000,
+        "mean_absolute_error": 0.1575,
+        "root_mean_squared_error": 0.2112,
+        "rank_correlation": 0.5436
       }
     },
     "test": {
@@ -30,11 +50,23 @@
         "root_mean_squared_error": 0.2625,
         "rank_correlation": null
       },
+      "average_for_these_stars": {
+        "reviews": 9000,
+        "mean_absolute_error": 0.176,
+        "root_mean_squared_error": 0.2356,
+        "rank_correlation": 0.4025
+      },
       "tfidf_ridge": {
         "reviews": 9000,
         "mean_absolute_error": 0.1699,
         "root_mean_squared_error": 0.2244,
         "rank_correlation": 0.4701
+      },
+      "tfidf_ridge_with_stars": {
+        "reviews": 9000,
+        "mean_absolute_error": 0.1603,
+        "root_mean_squared_error": 0.2148,
+        "rank_correlation": 0.517
       }
     }
   }
