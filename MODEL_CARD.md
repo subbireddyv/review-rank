@@ -1,6 +1,6 @@
-# Model card: small browser model
+# Model card: ReviewRank small browser model
 
-The model behind the live demo. It reads an English product review and answers two questions: is it
+The model behind the ReviewRank demo. It reads an English product review and answers two questions: is it
 negative, neutral or positive, and how helpful would other readers find it?
 
 | | |
@@ -23,6 +23,9 @@ Sentiment on 14,971 test reviews (`results/small_shared_test.json`):
 
 F1 for each label: negative 0.710, neutral 0.341, positive 0.940. Neutral is the weak spot.
 
+Trained on Electronics only, it reaches a macro F1 of 0.671 on Home and Kitchen reviews and 0.656 on Toys
+and Games (`results/other_data_home.json`, `results/other_data_toys.json`).
+
 Helpfulness on 9,000 test reviews: the average error is 0.161. Always guessing the average
 gives 0.204, TF-IDF 0.170.
 
@@ -35,7 +38,7 @@ labels. Both were chosen on validation reviews.
 
 ## Use it for
 
-Showing how the project works, on reviews of electronics in English.
+Showing how the project works, on English reviews of products like those it was tested on.
 
 ## Do not use it for
 

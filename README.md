@@ -1,11 +1,15 @@
-# Fuzzy recommendations from product reviews
+# ReviewRank: Product Recommendations from Customer Reviews
 
 Reads a product review, works out how positive and how helpful it is, and turns that into a score from
-0 to 10 with fuzzy rules you can read. A recommender then ranks products for each user.
+0 to 10 with fuzzy rules you can read. A recommender ranks products for each user. Every part is compared
+with something simpler, and what did not help is reported too.
 
 **Live demo:** coming soon
 
-**Read more:** [report (Word)](docs/Fuzzy-Reviews-Report.docx) · [slides (PowerPoint)](docs/Fuzzy-Reviews-Slides.pptx) · [model card](MODEL_CARD.md)
+**Read more:** [report (Word)](docs/ReviewRank-Report.docx) · [slides (PowerPoint)](docs/ReviewRank-Slides.pptx) · [model card](MODEL_CARD.md) · [all results with 95% ranges](docs/results.md)
+
+The project began as "Fuzzy BERT LSTM", a frozen BERT with an LSTM on top. The LSTM was removed: on the
+fine-tuned model it does not clearly beat a single linear layer, and it costs more time.
 
 ## Results
 
@@ -21,26 +25,59 @@ Every number comes from a file in [`results/`](results). Sentiment on the same 1
 | **DistilBERT, sentiment and helpfulness, 3 seeds** | **87.7% ± 0.4** | **0.705 ± 0.008** | **0.933 ± 0.003** |
 
 Four out of five reviews are positive, so accuracy alone says little. Macro F1 counts the three labels
-equally. Except for the first two rows, decision offsets chosen on validation reviews are used. Without
-them DistilBERT reaches 89.1% ± 0.2 accuracy, but a macro F1 of only 0.682 ± 0.023.
+equally. Except for the first two rows, decision offsets chosen on validation reviews are used.
 
-What helped and what did not:
+The same models on other products, without more training: macro F1 0.715 on Home and Kitchen and 0.699 on
+Toys and Games. Neither differs clearly from the 0.705 on Electronics.
+
+### Three questions, with predictions written down before the runs
+
+| Question | Prediction | Result |
+|---|---|---|
+| Does an LSTM help when the encoder is frozen, but not when it is fine-tuned? | Yes | **Wrong.** Frozen, it did not clearly beat a dense network of the same size. Fine-tuned, it beat the dense network by 0.011 (Electronics) and 0.013 (Home and Kitchen), but did not clearly beat a single linear layer |
+| Does it help more when there is little training data? | Only with a frozen encoder | **Wrong.** Its gain over the dense network was clearly larger with little data only for the fine-tuned encoder on Home and Kitchen |
+| Do fuzzy rules beat logistic regression on the same two inputs? | No clear difference | **Right.** AUC 0.667 against 0.664 on Electronics, 0.648 against 0.644 on Home and Kitchen |
+
+"Clear" means still clear after a correction for making 65 comparisons.
+
+![Macro F1 of three heads against the number of training reviews](docs/charts/heads.png)
+
+An LSTM takes 28% more training time and 27% more prediction time than a linear layer,
+encoder included.
+
+### What helped and what did not
 
 | Idea | Compared with | Result | Kept |
 |---|---|---|---|
+| Fine-tuning DistilBERT | TF-IDF | macro F1 0.705 ± 0.008 instead of 0.650 | yes |
 | Reading 256 tokens | 128 tokens | macro F1 0.707 instead of 0.690 (validation) | yes |
-| LSTM over every word | DistilBERT alone | 0.0001 macro F1, within chance (validation) | no |
-| One model for two jobs | two models | about equal: macro F1 0.705 ± 0.008 and 0.697 ± 0.003, helpfulness error 0.157 ± 0.004 and 0.156 | yes, half the size |
-| Predicted helpfulness | always the average | error 0.157 ± 0.004 instead of 0.204 | yes, as its own answer |
+| LSTM on the fine-tuned model | one linear layer | no clear gain | no |
+| One model for two jobs | two models | no clear difference in either job | yes, half the size |
+| Stars as an input for helpfulness | text only | error 0.153 ± 0.001 instead of 0.156 ± 0.001: clear, but small | no, it needs a second model |
 | Predicted helpfulness inside the fuzzy score | votes only | AUC 0.640 instead of 0.641 (validation) | no |
-| Learned fuzzy rules | hand-written rules | AUC 0.667 instead of 0.649, may be chance | yes |
-| Matrix factorisation | most popular | NDCG@10 0.0219 instead of 0.0145 | yes |
-| Re-ranking with the fuzzy score | matrix factorisation | made validation worse, so its weight is 0 | no |
+| Learned fuzzy rules | hand-written rules | clearly better on Home and Kitchen, not clear on Electronics | yes |
+| Similar users | matrix factorisation | NDCG@10 0.0304 instead of 0.0241 | yes |
+| Review text in the ranking | similar users alone | no clear gain | no |
+| Fuzzy score in the ranking | similar users alone | best weight is 0 | no |
 | Review search by meaning | keyword search | right review in the top 10 for 75.4% instead of 52.5% | yes |
 | Highlighted words | random words | removing them changes 50.4% of answers instead of 10.8% | yes |
 
-The fuzzy score explains a product. It does not predict better than the plain average of the stars:
-AUC 0.641 against 0.648 on validation products.
+The fuzzy score explains a product. It does not predict better than the plain average of the stars.
+
+The 61 search questions were written after reading the reviews, not by shoppers.
+
+### Recommendations, tested in two ways
+
+| Method, NDCG@10 | Latest reviews of each user held out | Everything after one date held out |
+|---|---|---|
+| Average stars | 0.0076 | 0.0111 |
+| Most popular | 0.0145 | 0.0157 |
+| Similar products | 0.0284 | 0.0130 |
+| Matrix factorisation | 0.0241 | 0.0174 |
+| **Similar users** | **0.0304** | **0.0190** |
+
+The second test is closer to real use, because nothing from the future is known. There the lead of similar
+users over the most popular products shrinks to 0.0033 and is no longer clear after the correction.
 
 ## How it works
 
@@ -48,16 +85,34 @@ AUC 0.641 against 0.648 on validation products.
 flowchart LR
   R["Review text"] --> D["DistilBERT<br/>one model, two answers"]
   D --> S["Sentiment<br/>calibrated probabilities"]
-  D --> H["Helpfulness<br/>for reviews without votes"]
+  D --> H["Helpfulness<br/>shown, not used in the score"]
   S --> F["Fuzzy rules<br/>score 0 to 10"]
   V["Reader votes"] --> F
-  U["What users liked"] --> M["Matrix factorisation<br/>personal ranking"]
+  U["What users liked"] --> M["Similar users<br/>personal ranking"]
 ```
 
 - **Sentiment.** 1-2 stars are negative, 3 neutral, 4-5 positive.
 - **Fuzzy rules.** Each review is partly negative, mixed or positive, and partly unhelpful, disputed or
   helpful. Every matching rule counts by its share. Without votes, sentiment decides alone.
-- **Ranking.** Each user's latest reviews are held out. Their text and stars are never used to recommend.
+- **Ranking.** Users who liked the same products as you decide what you see. The text and stars of a
+  held-out review are never used.
+
+## Related work
+
+- [Sachdeva and McAuley (2020)](https://arxiv.org/abs/2005.12210) test recommenders that read reviews to
+  predict star ratings, and find that recent complex models often lose to simple ones. This project predicts
+  which products a user will like next, and also finds that review text adds nothing clear.
+- [Nkhata et al. (2025)](https://arxiv.org/abs/2502.20682) put a bidirectional LSTM on BERT for movie reviews
+  and report better scores than earlier models. The tables do not show their own BERT without the LSTM. Here
+  every LSTM is compared with two other heads trained in the same way.
+- [Nguyen et al. (2020)](https://arxiv.org/abs/2011.10426) add an LSTM and other layers to a fine-tuned BERT on
+  Vietnamese reviews and see little change from the LSTM. The result here is similar. This project adds a frozen encoder,
+  three training sizes, repeated runs and 95% ranges.
+- [Karthik and Ganapathy (2021)](https://doi.org/10.1016/j.asoc.2021.107396) recommend products with fuzzy
+  logic and sentiment analysis. The full text is behind a paywall and was not read, so it is not
+  compared here.
+
+Comparing simple and complex models is not new, and neither are the methods used here.
 
 ## Run it
 
@@ -72,6 +127,9 @@ python -m venv venv
 
 The second line is for an NVIDIA GPU. Without one, leave it out. The tests need no GPU and no dataset.
 
+`.\venv\Scripts\python.exe rebuild.py` rebuilds every table and chart in `docs/` from the saved results in
+about a minute, without a dataset or a GPU.
+
 `.\venv\Scripts\python.exe main.py` downloads the reviews (496 MB) and trains and measures the first version.
 The other results, in order:
 
@@ -80,13 +138,18 @@ The other results, in order:
 | `baselines.py`, `helpfulness.py`, `rank_products.py` | Simple baselines |
 | `finetune.py --name shared_256 --max-len 256 --tasks sentiment helpfulness --test` | The best model, about 25 minutes on an RTX 3050 with 4 GB |
 | `finetune.py --name small_shared --encoder nreimers/MiniLM-L6-H384-uncased --tasks sentiment helpfulness --epochs 3 --learning-rate 5e-5 --test` | The browser model |
-| `summarise.py` | Averages over seeds and the check of the LSTM. It needs the runs `shared_256` and `distilbert_256` with their `_seed43` and `_seed44` versions, and `distilbert_256_lstm` |
-| `compare_fuzzy.py --sentiment shared_256 --helpfulness shared_256` | Fuzzy rules |
-| `personal.py --sentiment shared_256` | Personal ranking |
+| `summarise.py` | Averages over seeds, after the runs with `--seed 43` and `--seed 44` |
+| `other_data.py --datasets home toys` | The finished models on other products |
+| `compare_fuzzy.py --sentiment shared_256 --helpfulness shared_256` | Fuzzy rules, also with `--dataset home` |
+| `personal.py --sentiment shared_256` | Personal ranking, also with `--split date` |
+| `heads.py --datasets electronics home` | Three heads and three training sizes, about 8 hours |
+| `head_costs.py` | Size and speed of each head |
 | `review_search.py`, `explain.py --sentiment shared_256` | Search and explanations |
 | `package_model.py --model small_shared` | The files for the demo |
 
-A stopped training run continues from its last checkpoint when the same command is started again.
+A stopped training run continues from its last checkpoint when the same command is started again. Each
+result file holds its settings, seed and package versions. To browse all runs, install
+`requirements-tracking.txt` and run `track_experiments.py`.
 
 The demo, after packaging:
 
@@ -101,7 +164,8 @@ This builds `demo/site` and tests it in Chrome at phone and laptop size.
 
 ## Releases
 
-- `ci.yml` runs lint, tests, a tiny training run and a demo build on every push.
+- `ci.yml` runs lint, tests, a tiny training run and a demo build on every push, and checks that the published
+  tables match the saved results.
 - `model-check.yml` measures the packaged model on 2,000 fixed test reviews and blocks it if it is worse than
   TF-IDF or the released model. The limits are in [`model_check.json`](model_check.json). A deliberately
   damaged model with a macro F1 of 0.437 was blocked.
@@ -112,14 +176,12 @@ This builds `demo/site` and tests it in Chrome at phone and laptop size.
 ## Known limits
 
 - Neutral reviews are hard: many three-star reviews read like praise or like a complaint.
-- Only English reviews of electronics up to 2014. The 100,000 sentiment reviews are the first rows of the
+- Only English product reviews up to 2014. The 100,000 sentiment reviews are the first rows of the
   file and cover few products.
-- The latest reviews are held out per user, not from one date on, so other users' later reviews are in the
-  training data. This may help the rankings that learn from other users most.
-- Ranking scores are low in absolute terms, because each user has only one or two held-out products among
-  44,697.
-- On Windows with an NVIDIA card, `main.py` ends with an error code after its results are saved. This comes from
-  PyTorch, when an LSTM with dropout has run on the card.
-- The 61 search questions were written for this test, not by shoppers.
+- Training was repeated with three seeds, not the five planned, because five would have taken more than 15 hours.
+- Ranking scores are low in absolute terms, because each user has only a few held-out products among
+  44,697. The best number of similar users is the largest one tried, so a larger one may do better.
+- The rankings were tested on old data, not with real shoppers.
 
-Data: [Amazon Electronics 5-core](https://snap.stanford.edu/data/amazon/productGraph/), J. McAuley, UC San Diego.
+[`DATA.md`](DATA.md) lists the datasets and their terms. The code can also test on Yelp reviews, but those results are
+not published here, because Yelp's terms ask for approval first.
