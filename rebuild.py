@@ -48,7 +48,7 @@ def metrics(name):
 
 def table(title, head, rows):
     """A Markdown table, with numbers to the right."""
-    sides = ["---:" if str(cell)[:1].isdigit() else "---" for cell in rows[-1]]
+    sides = ["---:" if str(cell)[:1].isdigit() and " to " not in str(cell) else "---" for cell in rows[-1]]
     lines = [f"## {title}", "", "| " + " | ".join(head) + " |", "|" + "|".join(sides) + "|"]
     return "\n".join(lines + ["| " + " | ".join(map(str, row)) + " |" for row in rows]) + "\n"
 

@@ -108,6 +108,17 @@ def ranking_comparisons(split):
             for name, (one, two) in pairs.items()}
 
 
+def reading_comparisons():
+    """Search and highlighted words, with one yes or no per question or review."""
+    found, changed = load_predictions("review_search"), load_predictions("explanations_shared_256")
+    return {
+        "search_top_10_by_meaning_over_keyword": compare_means(
+            found["meaning"] <= 10, found["keyword"] <= 10),
+        "answers_changed_by_highlighted_over_random_words": compare_means(
+            changed["important_words"], changed["random_words"]),
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -119,7 +130,8 @@ def main(argv=None):
     else:
         comparisons = {**lstm_comparisons("electronics", args.seeds), **lstm_comparisons("home", args.seeds),
                        **fuzzy_comparisons(), **sentiment_comparisons(), **helpfulness_comparisons(),
-                       **ranking_comparisons("latest"), **ranking_comparisons("date")}
+                       **ranking_comparisons("latest"), **ranking_comparisons("date"),
+                       **reading_comparisons()}
     save_result("yelp/main_comparisons" if args.yelp else "main_comparisons", holm(comparisons),
                 model="see each comparison", seed=config.RANDOM_SEED,
                 settings={"repeats": REPEATS, "head_seeds": args.seeds, "correction": "Holm",

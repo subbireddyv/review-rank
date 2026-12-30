@@ -38,7 +38,7 @@ Toys and Games. Neither differs clearly from the 0.705 on Electronics.
 | Does it help more when there is little training data? | Only with a frozen encoder | **Wrong.** Its gain over the dense network was clearly larger with little data only for the fine-tuned encoder on Home and Kitchen |
 | Do fuzzy rules beat logistic regression on the same two inputs? | No clear difference | **Right.** AUC 0.667 against 0.664 on Electronics, 0.648 against 0.644 on Home and Kitchen |
 
-"Clear" means still clear after a correction for making 65 comparisons.
+"Clear" means still clear after a correction for making 67 comparisons.
 
 ![Macro F1 of three heads against the number of training reviews](docs/charts/heads.png)
 
@@ -64,7 +64,9 @@ encoder included.
 
 The fuzzy score explains a product. It does not predict better than the plain average of the stars.
 
-The 61 search questions were written after reading the reviews, not by shoppers.
+The 61 search questions were written after reading the reviews, not by shoppers. The lead of the search by
+meaning has a wide 95% range, 11 to 34 percentage points. On a computer without an NVIDIA card one question
+fewer is found, because of rounding.
 
 ### Recommendations, tested in two ways
 

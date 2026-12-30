@@ -16,7 +16,7 @@ Written by `rebuild.py` from the files in `results/`. Do not edit by hand.
 ## Models trained on Electronics, tested on other data without more training
 
 | Data | Model | Macro F1 | 95% range | Fall from Electronics | 95% range |
-|---|---|---:|---:|---:|---|
+|---|---|---:|---|---:|---|
 | Electronics | TF-IDF | 0.650 | 0.639 to 0.661 |  |  |
 | Electronics | DistilBERT, both tasks | 0.705 | 0.693 to 0.718 |  |  |
 | Electronics | Small browser model | 0.664 | 0.653 to 0.675 |  |  |
@@ -109,14 +109,14 @@ Written by `rebuild.py` from the files in `results/`. Do not edit by hand.
 | electronics frozen all sizes lstm over dense | 0.0013 | -0.0037 to 0.0066 | 1.0000 | no |
 | electronics frozen gain over dense with 1000 minus 20000 | 0.0077 | -0.0016 to 0.0169 | 1.0000 | no |
 | electronics frozen 1000 lstm over linear | 0.0092 | 0.0036 to 0.0146 | 0.1056 | no |
-| electronics frozen 5000 lstm over linear | 0.0336 | 0.0235 to 0.0440 | 0.0130 | yes |
-| electronics frozen 20000 lstm over linear | 0.0542 | 0.0453 to 0.0628 | 0.0130 | yes |
-| electronics frozen all sizes lstm over linear | 0.0323 | 0.0273 to 0.0373 | 0.0130 | yes |
-| electronics frozen gain over linear with 1000 minus 20000 | -0.0450 | -0.0552 to -0.0347 | 0.0130 | yes |
+| electronics frozen 5000 lstm over linear | 0.0336 | 0.0235 to 0.0440 | 0.0134 | yes |
+| electronics frozen 20000 lstm over linear | 0.0542 | 0.0453 to 0.0628 | 0.0134 | yes |
+| electronics frozen all sizes lstm over linear | 0.0323 | 0.0273 to 0.0373 | 0.0134 | yes |
+| electronics frozen gain over linear with 1000 minus 20000 | -0.0450 | -0.0552 to -0.0347 | 0.0134 | yes |
 | electronics tuned 1000 lstm over dense | 0.0226 | 0.0087 to 0.0371 | 0.0392 | yes |
 | electronics tuned 5000 lstm over dense | 0.0008 | -0.0052 to 0.0071 | 1.0000 | no |
 | electronics tuned 20000 lstm over dense | 0.0109 | 0.0003 to 0.0214 | 1.0000 | no |
-| electronics tuned all sizes lstm over dense | 0.0114 | 0.0068 to 0.0164 | 0.0130 | yes |
+| electronics tuned all sizes lstm over dense | 0.0114 | 0.0068 to 0.0164 | 0.0134 | yes |
 | electronics tuned gain over dense with 1000 minus 20000 | 0.0117 | -0.0083 to 0.0349 | 1.0000 | no |
 | electronics tuned 1000 lstm over linear | 0.0153 | 0.0034 to 0.0269 | 0.4920 | no |
 | electronics tuned 5000 lstm over linear | -0.0049 | -0.0123 to 0.0021 | 1.0000 | no |
@@ -130,15 +130,15 @@ Written by `rebuild.py` from the files in `results/`. Do not edit by hand.
 | home frozen all sizes lstm over dense | 0.0058 | 0.0010 to 0.0109 | 0.7409 | no |
 | home frozen gain over dense with 1000 minus 20000 | -0.0073 | -0.0233 to 0.0100 | 1.0000 | no |
 | home frozen 1000 lstm over linear | 0.0154 | -0.0014 to 0.0290 | 1.0000 | no |
-| home frozen 5000 lstm over linear | 0.0410 | 0.0321 to 0.0498 | 0.0130 | yes |
-| home frozen 20000 lstm over linear | 0.0643 | 0.0546 to 0.0739 | 0.0130 | yes |
-| home frozen all sizes lstm over linear | 0.0402 | 0.0337 to 0.0465 | 0.0130 | yes |
-| home frozen gain over linear with 1000 minus 20000 | -0.0489 | -0.0669 to -0.0321 | 0.0130 | yes |
-| home tuned 1000 lstm over dense | 0.0330 | 0.0186 to 0.0471 | 0.0130 | yes |
+| home frozen 5000 lstm over linear | 0.0410 | 0.0321 to 0.0498 | 0.0134 | yes |
+| home frozen 20000 lstm over linear | 0.0643 | 0.0546 to 0.0739 | 0.0134 | yes |
+| home frozen all sizes lstm over linear | 0.0402 | 0.0337 to 0.0465 | 0.0134 | yes |
+| home frozen gain over linear with 1000 minus 20000 | -0.0489 | -0.0669 to -0.0321 | 0.0134 | yes |
+| home tuned 1000 lstm over dense | 0.0330 | 0.0186 to 0.0471 | 0.0134 | yes |
 | home tuned 5000 lstm over dense | 0.0048 | -0.0013 to 0.0109 | 1.0000 | no |
 | home tuned 20000 lstm over dense | 0.0004 | -0.0079 to 0.0097 | 1.0000 | no |
 | home tuned all sizes lstm over dense | 0.0128 | 0.0054 to 0.0204 | 0.0392 | yes |
-| home tuned gain over dense with 1000 minus 20000 | 0.0326 | 0.0192 to 0.0458 | 0.0130 | yes |
+| home tuned gain over dense with 1000 minus 20000 | 0.0326 | 0.0192 to 0.0458 | 0.0134 | yes |
 | home tuned 1000 lstm over linear | 0.0063 | -0.0066 to 0.0210 | 1.0000 | no |
 | home tuned 5000 lstm over linear | 0.0076 | 0.0016 to 0.0140 | 0.6879 | no |
 | home tuned 20000 lstm over linear | 0.0001 | -0.0067 to 0.0072 | 1.0000 | no |
@@ -156,15 +156,17 @@ Written by `rebuild.py` from the files in `results/`. Do not edit by hand.
 | fuzzy home learned rules over average stars | 0.0029 | -0.0067 to 0.0125 | 1.0000 | no |
 | fuzzy home logistic regression over average stars | -0.0010 | -0.0089 to 0.0073 | 1.0000 | no |
 | sentiment both tasks over sentiment only | 0.0084 | -0.0037 to 0.0200 | 1.0000 | no |
-| sentiment both tasks over tfidf | 0.0549 | 0.0413 to 0.0683 | 0.0130 | yes |
-| sentiment both tasks over small model | 0.0415 | 0.0288 to 0.0540 | 0.0130 | yes |
-| helpfulness error removed by stars | 0.0032 | 0.0028 to 0.0036 | 0.0130 | yes |
+| sentiment both tasks over tfidf | 0.0549 | 0.0413 to 0.0683 | 0.0134 | yes |
+| sentiment both tasks over small model | 0.0415 | 0.0288 to 0.0540 | 0.0134 | yes |
+| helpfulness error removed by stars | 0.0032 | 0.0028 to 0.0036 | 0.0134 | yes |
 | helpfulness error removed by sharing | -0.0008 | -0.0017 to 0.0002 | 1.0000 | no |
-| ranking latest similar users over most popular | 0.0159 | 0.0143 to 0.0175 | 0.0130 | yes |
+| ranking latest similar users over most popular | 0.0159 | 0.0143 to 0.0175 | 0.0134 | yes |
 | ranking latest text added to similar users | 0.0008 | 0.0003 to 0.0013 | 0.0810 | no |
 | ranking latest fuzzy score added | 0.0000 | 0.0000 to 0.0000 | 1.0000 | no |
-| ranking latest similar users over matrix factorisation | 0.0063 | 0.0052 to 0.0075 | 0.0130 | yes |
+| ranking latest similar users over matrix factorisation | 0.0063 | 0.0052 to 0.0075 | 0.0134 | yes |
 | ranking date similar users over most popular | 0.0033 | 0.0014 to 0.0053 | 0.0552 | no |
 | ranking date text added to similar users | -0.0002 | -0.0004 to 0.0000 | 1.0000 | no |
 | ranking date fuzzy score added | 0.0000 | 0.0000 to 0.0000 | 1.0000 | no |
 | ranking date similar users over matrix factorisation | 0.0015 | -0.0001 to 0.0031 | 1.0000 | no |
+| search top 10 by meaning over keyword | 0.2295 | 0.1148 to 0.3443 | 0.0134 | yes |
+| answers changed by highlighted over random words | 0.3960 | 0.3459 to 0.4461 | 0.0134 | yes |
