@@ -16,7 +16,7 @@ from sklearn.metrics import roc_auc_score
 
 import config
 from data_loader import choose_users, first_products, preprocess, read_reviews
-from fuzzy_rules import HAND_WRITTEN, LearnedRules, save_rules
+from fuzzy_rules import HAND_WRITTEN, LearnedRules, save_learned_rules
 from fuzzy_rules import score_reviews as score_with_rules
 from fuzzy_system import FuzzyScorer
 from results_file import save_result
@@ -98,6 +98,22 @@ class Outlook:
         }
 
 
+def gain_range(outlook, better, simpler, repeats=300):
+    """How much AUC `better` gains over `simpler`, with whole products drawn again many times."""
+    rng = np.random.default_rng(config.RANDOM_SEED)
+    first, second = (outlook.product_scores(torch.tensor(np.asarray(s), dtype=torch.float)).numpy()
+                     for s in (better, simpler))
+    product, liked = outlook.later_product.numpy(), outlook.liked.numpy()
+    rows_of = [np.flatnonzero(product == p) for p in range(outlook.n_products)]
+    gains = []
+    for _ in range(repeats):
+        rows = np.concatenate([rows_of[p] for p in rng.integers(0, len(rows_of), len(rows_of))])
+        gains.append(roc_auc_score(liked[rows], first[product[rows]])
+                     - roc_auc_score(liked[rows], second[product[rows]]))
+    return {"mean": round(float(np.mean(gains)), 4),
+            "95_percent_range": np.round(np.percentile(gains, [2.5, 97.5]), 4).tolist()}
+
+
 def learn_rules(train_df, val_df, steps=400):
     """Fit the rules so that a product's score predicts whether later buyers like it."""
     torch.manual_seed(config.RANDOM_SEED)
@@ -141,6 +157,7 @@ def main(argv=None):
                 "votes_or_predicted": df.assign(helpfulness=filled)}
 
     metrics = {"validation": {}, "test": {}}
+    gains = {}
     learned = {}
     for version, data in versions.items():
         groups = {name: part.reset_index(drop=True) for name, part in data.groupby("group")}
@@ -156,7 +173,15 @@ def main(argv=None):
                 f"learned_rules_{version}": outlook.measure(score_with_rules(*pair, learned[version])),
             })
 
-    save_rules(learned, os.path.join(config.RESULTS_DIR, "learned_rules.json"))
+            if split == "test":
+                with_rules = score_with_rules(*pair, learned[version])
+                gains[f"learned_over_hand_written_{version}"] = gain_range(
+                    outlook, with_rules, score_with_rules(*pair, HAND_WRITTEN))
+                gains[f"learned_over_average_stars_{version}"] = gain_range(
+                    outlook, with_rules, early["rating"])
+
+    metrics["auc_gain_on_test"] = gains
+    save_learned_rules(learned)
     save_result("fuzzy_comparison", metrics, model=f"{args.sentiment}, {args.helpfulness}",
                 seed=config.RANDOM_SEED,
                 settings={"products": int(df["asin"].nunique()), "reviews": len(df),

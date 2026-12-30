@@ -1,0 +1,18 @@
+{
+  "name": "explanations_shared_256",
+  "model": "shared_256",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "method": "remove one word at a time",
+    "share_removed": 0.1,
+    "measured_on": "validation reviews of 10 to 60 words, equal labels"
+  },
+  "metrics": {
+    "reviews": 399,
+    "average_drop_without_important_words": 0.3443,
+    "answers_changed_without_important_words": 0.5038,
+    "average_drop_without_random_words": 0.0376,
+    "answers_changed_without_random_words": 0.1078
+  }
+}

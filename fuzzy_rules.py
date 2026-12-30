@@ -6,10 +6,15 @@ change of an input therefore changes the score, unlike in the original Mamdani r
 """
 
 import json
+import os
 
 import numpy as np
 import torch
 import torch.nn as nn
+
+import config
+
+LEARNED_PATH = os.path.join(config.RESULTS_DIR, "learned_rules.json")
 
 SENTIMENT_GROUPS = ["negative", "mixed", "positive"]
 HELPFULNESS_GROUPS = ["unhelpful", "disputed", "helpful"]
@@ -88,13 +93,19 @@ class LearnedRules(nn.Module):
         return {
             "sentiment_peaks": [0.0, round(sentiment_middle, 4), 1.0],
             "helpfulness_peaks": [0.0, round(helpfulness_middle, 4), 1.0],
-            "scores": np.round(10 * torch.sigmoid(self.scores).detach().numpy(), 3).tolist(),
+            "scores": np.round(10 * torch.sigmoid(self.scores).detach().double().numpy(), 3).tolist(),
             "scores_without_votes": np.round(
-                10 * torch.sigmoid(self.scores_without_votes).detach().numpy(), 3).tolist(),
+                10 * torch.sigmoid(self.scores_without_votes).detach().double().numpy(), 3).tolist(),
         }
 
 
-def save_rules(rules, path):
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+def load_learned_rules():
+    """Rules learned by compare_fuzzy.py: `votes` uses real votes only."""
+    with open(LEARNED_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_learned_rules(rules):
+    with open(LEARNED_PATH, "w", encoding="utf-8", newline="\n") as f:
         json.dump(rules, f, indent=2)
         f.write("\n")

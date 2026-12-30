@@ -1,0 +1,113 @@
+{
+  "name": "fuzzy_comparison",
+  "model": "shared_256, shared_256",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "products": 3543,
+    "reviews": 139655,
+    "early_share": 0.7,
+    "prior_reviews": 5,
+    "min_reviews_per_product": 10
+  },
+  "metrics": {
+    "validation": {
+      "average_stars": {
+        "auc_later_buyer_likes_it": 0.6477,
+        "rank_correlation_with_later_stars": 0.4008
+      },
+      "average_positive": {
+        "auc_later_buyer_likes_it": 0.6372,
+        "rank_correlation_with_later_stars": 0.3431
+      },
+      "original_rules_votes": {
+        "auc_later_buyer_likes_it": 0.6315,
+        "rank_correlation_with_later_stars": 0.322
+      },
+      "hand_written_rules_votes": {
+        "auc_later_buyer_likes_it": 0.6274,
+        "rank_correlation_with_later_stars": 0.3242
+      },
+      "learned_rules_votes": {
+        "auc_later_buyer_likes_it": 0.6409,
+        "rank_correlation_with_later_stars": 0.3571
+      },
+      "original_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6221,
+        "rank_correlation_with_later_stars": 0.2922
+      },
+      "hand_written_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6329,
+        "rank_correlation_with_later_stars": 0.3358
+      },
+      "learned_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6397,
+        "rank_correlation_with_later_stars": 0.3561
+      }
+    },
+    "test": {
+      "average_stars": {
+        "auc_later_buyer_likes_it": 0.6626,
+        "rank_correlation_with_later_stars": 0.4786
+      },
+      "average_positive": {
+        "auc_later_buyer_likes_it": 0.6601,
+        "rank_correlation_with_later_stars": 0.4316
+      },
+      "original_rules_votes": {
+        "auc_later_buyer_likes_it": 0.66,
+        "rank_correlation_with_later_stars": 0.4064
+      },
+      "hand_written_rules_votes": {
+        "auc_later_buyer_likes_it": 0.6494,
+        "rank_correlation_with_later_stars": 0.3905
+      },
+      "learned_rules_votes": {
+        "auc_later_buyer_likes_it": 0.6666,
+        "rank_correlation_with_later_stars": 0.4383
+      },
+      "original_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6439,
+        "rank_correlation_with_later_stars": 0.3818
+      },
+      "hand_written_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6569,
+        "rank_correlation_with_later_stars": 0.4149
+      },
+      "learned_rules_votes_or_predicted": {
+        "auc_later_buyer_likes_it": 0.6624,
+        "rank_correlation_with_later_stars": 0.4298
+      }
+    },
+    "auc_gain_on_test": {
+      "learned_over_hand_written_votes": {
+        "mean": 0.0176,
+        "95_percent_range": [
+          -0.0034,
+          0.0338
+        ]
+      },
+      "learned_over_average_stars_votes": {
+        "mean": 0.0029,
+        "95_percent_range": [
+          -0.0147,
+          0.0286
+        ]
+      },
+      "learned_over_hand_written_votes_or_predicted": {
+        "mean": 0.0062,
+        "95_percent_range": [
+          -0.0124,
+          0.0204
+        ]
+      },
+      "learned_over_average_stars_votes_or_predicted": {
+        "mean": -0.0012,
+        "95_percent_range": [
+          -0.0183,
+          0.023
+        ]
+      }
+    }
+  }
+}
