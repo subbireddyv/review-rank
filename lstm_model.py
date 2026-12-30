@@ -20,15 +20,14 @@ class BertLSTM(nn.Module):
         if config.FREEZE_BERT:
             self.bert.requires_grad_(False)
 
-        self.lstm = nn.LSTM(
-            input_size=self.bert.config.hidden_size,
-            hidden_size=config.LSTM_HIDDEN_SIZE,
-            num_layers=config.LSTM_NUM_LAYERS,
-            batch_first=True,
-            bidirectional=config.LSTM_BIDIRECTIONAL,
-            dropout=config.LSTM_DROPOUT,
-        )
         width = config.LSTM_HIDDEN_SIZE * (2 if config.LSTM_BIDIRECTIONAL else 1)
+        # One module per layer. The dropout built into nn.LSTM makes Python crash on exit after it has
+        # run on an NVIDIA card under Windows.
+        self.lstm = nn.ModuleList(
+            nn.LSTM(self.bert.config.hidden_size if layer == 0 else width, config.LSTM_HIDDEN_SIZE,
+                    batch_first=True, bidirectional=config.LSTM_BIDIRECTIONAL)
+            for layer in range(config.LSTM_NUM_LAYERS)
+        )
         self.norm = nn.LayerNorm(width)
         self.dropout = nn.Dropout(config.LSTM_DROPOUT)
         if variant == "cls":
@@ -41,14 +40,19 @@ class BertLSTM(nn.Module):
             self.attention = nn.Linear(width, 1)
             self.fc = nn.Linear(width, config.NUM_CLASSES)
 
+    def read(self, words):
+        for i, layer in enumerate(self.lstm):
+            words = layer(self.dropout(words) if i else words)[0]
+        return words
+
     def forward(self, input_ids, attention_mask):
         words = self.bert(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
         if self.variant == "cls":
-            summary = self.lstm(words[:, :1, :])[0][:, -1, :]
+            summary = self.read(words[:, :1, :])[:, -1, :]
             hidden = F.relu(self.fc1(self.dropout(self.norm(summary))))
             return self.fc2(self.dropout(hidden))
 
-        states = self.lstm(words)[0]
+        states = self.read(words)
         weights = self.attention(states).squeeze(-1).masked_fill(attention_mask == 0, float("-inf"))
         summary = (states * F.softmax(weights, dim=-1).unsqueeze(-1)).sum(dim=1)
         return self.fc(self.dropout(self.norm(summary)))
