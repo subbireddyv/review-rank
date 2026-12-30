@@ -164,6 +164,36 @@ node check_page.mjs
 
 This builds `demo/site` and tests it in Chrome at phone and laptop size.
 
+## Score your own reviews
+
+`score_csv.mjs` reads a CSV file and writes a new one with the sentiment and the predicted helpfulness of each
+review. It uses the small model on a normal processor, sends nothing over the internet and needs only Node 26. Set it
+up once:
+
+1. Install the packages: `npm.cmd ci --ignore-scripts --prefix demo`
+2. Download `demo-model.zip` (43 MB) from the [releases page](https://github.com/subbireddyv/review-rank/releases)
+   and unpack it into `dist/model`: `Expand-Archive demo-model.zip dist/model`. **The model is available after the
+   first release.** Until then, make it yourself with the training commands under "Run it".
+
+Then name the file, the new file and the column that holds the text:
+
+```powershell
+node demo/score_csv.mjs reviews.csv scored.csv --text review_text
+```
+
+With three made-up reviews, `scored.csv` holds:
+
+| id | review_text | predicted_sentiment | predicted_helpfulness |
+|---|---|---|---|
+| 1 | Works well, and the battery lasts all week. | positive | 0.837 |
+| 2 | Stopped charging after three days. I sent it back. | negative | 0.472 |
+| 3 | It is okay. The sound is fine, but the strap feels cheap. | neutral | 0.551 |
+
+Helpfulness is the predicted share of readers who would find the review helpful, from 0 to 1. The input file is never
+changed, and the command stops if the new file already exists. The file must be separated by commas and saved as
+UTF-8. The model reads the first 128 tokens of a review, about 95 words, and knows only English. The
+[model card](MODEL_CARD.md) says how often it is wrong.
+
 ## Releases
 
 - `ci.yml` runs lint, tests, a tiny training run and a demo build on every push, and checks that the published
