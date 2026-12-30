@@ -15,6 +15,8 @@ WORK_DIR = Path(os.environ.get("FBL_TEST_DIR") or tempfile.mkdtemp(prefix="fbl_t
 os.environ["FBL_WORK_DIR"] = str(WORK_DIR)
 os.environ["FBL_BERT_MODEL"] = str(WORK_DIR / "tiny_bert")
 os.environ["FBL_SEARCH_MODEL"] = str(WORK_DIR / "tiny_bert")
+# The tests never use a graphics card. An empty value would be ignored on Windows.
+os.environ["CUDA_VISIBLE_DEVICES"] = "-1"
 # Many threads cost more than they save on a model this small.
 os.environ.setdefault("OMP_NUM_THREADS", "2")
 
