@@ -1,0 +1,92 @@
+{
+  "name": "heads_home/frozen_20000_dense_seed42",
+  "model": "distilbert-base-uncased frozen + dense",
+  "date": "2026-12-30",
+  "seed": 42,
+  "settings": {
+    "dataset": "home",
+    "encoder": "frozen",
+    "head": "dense",
+    "training_reviews": 20000,
+    "head_rate": 0.001,
+    "encoder_rate": 0,
+    "epochs": 5,
+    "batch_size": 32,
+    "max_tokens": 256,
+    "head_parameters": 2102891,
+    "temperature": 1.1175,
+    "offsets": [
+      0.3,
+      0.6,
+      0.0
+    ],
+    "validation_loss": 0.3143,
+    "training_seconds": 78.9,
+    "prediction_seconds": 12.5,
+    "measured_on": "test"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "reviews": 15000,
+    "accuracy": 0.8817,
+    "macro_f1": 0.6482,
+    "f1_per_class": {
+      "Negative": 0.6888,
+      "Neutral": 0.31,
+      "Positive": 0.9457
+    },
+    "auc": 0.9236,
+    "confusion_matrix": [
+      [
+        953,
+        144,
+        293
+      ],
+      [
+        255,
+        295,
+        684
+      ],
+      [
+        169,
+        230,
+        11977
+      ]
+    ],
+    "with_offsets": {
+      "reviews": 15000,
+      "accuracy": 0.8718,
+      "macro_f1": 0.6654,
+      "f1_per_class": {
+        "Negative": 0.6774,
+        "Neutral": 0.3766,
+        "Positive": 0.9422
+      },
+      "auc": 0.9236,
+      "confusion_matrix": [
+        [
+          908,
+          279,
+          203
+        ],
+        [
+          209,
+          467,
+          558
+        ],
+        [
+          174,
+          500,
+          11702
+        ]
+      ]
+    }
+  }
+}

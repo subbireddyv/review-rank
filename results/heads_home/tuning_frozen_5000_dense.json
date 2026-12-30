@@ -1,0 +1,28 @@
+{
+  "name": "heads_home/tuning_frozen_5000_dense",
+  "model": "distilbert-base-uncased frozen + dense",
+  "date": "2026-12-30",
+  "seed": 7,
+  "settings": {
+    "dataset": "home",
+    "training_reviews": 5000,
+    "best_rate": 0.001
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "validation_loss": {
+      "0.0001": 0.381051242351532,
+      "0.0003": 0.36412206292152405,
+      "0.001": 0.36049866676330566,
+      "0.003": 0.36634209752082825,
+      "0.01": 0.37502095103263855
+    }
+  }
+}

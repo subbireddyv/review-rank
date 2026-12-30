@@ -1,0 +1,26 @@
+{
+  "name": "heads_electronics/tuning_tuned_1000_lstm",
+  "model": "distilbert-base-uncased tuned + lstm",
+  "date": "2026-12-30",
+  "seed": 7,
+  "settings": {
+    "dataset": "electronics",
+    "training_reviews": 1000,
+    "best_rate": 0.003
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "validation_loss": {
+      "0.0001": 0.43279656767845154,
+      "0.0006": 0.43342655897140503,
+      "0.003": 0.413163959980011
+    }
+  }
+}

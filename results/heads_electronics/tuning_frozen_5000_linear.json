@@ -1,0 +1,28 @@
+{
+  "name": "heads_electronics/tuning_frozen_5000_linear",
+  "model": "distilbert-base-uncased frozen + linear",
+  "date": "2026-12-30",
+  "seed": 7,
+  "settings": {
+    "dataset": "electronics",
+    "training_reviews": 5000,
+    "best_rate": 0.01
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "validation_loss": {
+      "0.0001": 0.5536436438560486,
+      "0.0003": 0.49313095211982727,
+      "0.001": 0.4429793953895569,
+      "0.003": 0.42461615800857544,
+      "0.01": 0.4226761758327484
+    }
+  }
+}

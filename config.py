@@ -2,6 +2,9 @@
 
 import os
 
+# Transformers would otherwise download compiled code and ask Hugging Face about it on every model load.
+os.environ["USE_HUB_KERNELS"] = "NO"
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # The tests point this at a temporary folder, so they never touch real data or results.
 WORK_DIR = os.environ.get("FBL_WORK_DIR", BASE_DIR)

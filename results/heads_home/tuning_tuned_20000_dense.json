@@ -1,0 +1,26 @@
+{
+  "name": "heads_home/tuning_tuned_20000_dense",
+  "model": "distilbert-base-uncased tuned + dense",
+  "date": "2026-12-30",
+  "seed": 7,
+  "settings": {
+    "dataset": "home",
+    "training_reviews": 20000,
+    "best_rate": 0.0001
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "validation_loss": {
+      "0.0001": 0.2924193739891052,
+      "0.0006": 0.2950809597969055,
+      "0.003": 0.29944902658462524
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "heads_electronics/tuning_frozen_1000_lstm",
+  "model": "distilbert-base-uncased frozen + lstm",
+  "date": "2026-12-30",
+  "seed": 7,
+  "settings": {
+    "dataset": "electronics",
+    "training_reviews": 1000,
+    "best_rate": 0.001
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "validation_loss": {
+      "0.0001": 0.4555746614933014,
+      "0.0003": 0.45218345522880554,
+      "0.001": 0.4450143575668335,
+      "0.003": 0.454606831073761,
+      "0.01": 0.447437047958374
+    }
+  }
+}

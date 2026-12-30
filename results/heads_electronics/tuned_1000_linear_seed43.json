@@ -1,0 +1,92 @@
+{
+  "name": "heads_electronics/tuned_1000_linear_seed43",
+  "model": "distilbert-base-uncased tuned + linear",
+  "date": "2026-12-30",
+  "seed": 43,
+  "settings": {
+    "dataset": "electronics",
+    "encoder": "tuned",
+    "head": "linear",
+    "training_reviews": 1000,
+    "head_rate": 0.0006,
+    "encoder_rate": 3e-05,
+    "epochs": 5,
+    "batch_size": 32,
+    "max_tokens": 256,
+    "head_parameters": 2307,
+    "temperature": 1.0706,
+    "offsets": [
+      0.4,
+      1.1,
+      0.0
+    ],
+    "validation_loss": 0.45739,
+    "training_seconds": 39.1,
+    "prediction_seconds": 26.0,
+    "measured_on": "test"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "reviews": 14971,
+    "accuracy": 0.8322,
+    "macro_f1": 0.5131,
+    "f1_per_class": {
+      "Negative": 0.5798,
+      "Neutral": 0.0432,
+      "Positive": 0.9163
+    },
+    "auc": 0.839,
+    "confusion_matrix": [
+      [
+        1194,
+        23,
+        481
+      ],
+      [
+        435,
+        28,
+        732
+      ],
+      [
+        792,
+        49,
+        11237
+      ]
+    ],
+    "with_offsets": {
+      "reviews": 14971,
+      "accuracy": 0.778,
+      "macro_f1": 0.5739,
+      "f1_per_class": {
+        "Negative": 0.5812,
+        "Neutral": 0.2543,
+        "Positive": 0.8862
+      },
+      "auc": 0.839,
+      "confusion_matrix": [
+        [
+          970,
+          433,
+          295
+        ],
+        [
+          263,
+          447,
+          485
+        ],
+        [
+          407,
+          1440,
+          10231
+        ]
+      ]
+    }
+  }
+}
