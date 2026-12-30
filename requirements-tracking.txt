@@ -1,0 +1,2 @@
+# Optional. Only needed to browse all runs with track_experiments.py.
+mlflow==3.19.0
