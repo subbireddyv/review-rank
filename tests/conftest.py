@@ -10,9 +10,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-WORK_DIR = Path(tempfile.mkdtemp(prefix="fbl_tests_"))
+# CI keeps the folder to build the demo from the tiny model.
+WORK_DIR = Path(os.environ.get("FBL_TEST_DIR") or tempfile.mkdtemp(prefix="fbl_tests_")).resolve()
 os.environ["FBL_WORK_DIR"] = str(WORK_DIR)
 os.environ["FBL_BERT_MODEL"] = str(WORK_DIR / "tiny_bert")
+os.environ["FBL_SEARCH_MODEL"] = str(WORK_DIR / "tiny_bert")
 # Many threads cost more than they save on a model this small.
 os.environ.setdefault("OMP_NUM_THREADS", "2")
 

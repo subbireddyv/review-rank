@@ -68,7 +68,9 @@ def load_collection(questions):
     texts = pd.read_pickle(os.path.join(config.DATA_DIR, "products.pkl"))["text"].drop_duplicates()
     wanted = {q["review"] for q in questions}
     is_target = texts.map(review_id).isin(wanted)
-    others = texts[~is_target].sample(COLLECTION_SIZE - is_target.sum(), random_state=config.RANDOM_SEED)
+    others = texts[~is_target]
+    count = min(COLLECTION_SIZE - is_target.sum(), len(others))
+    others = others.sample(count, random_state=config.RANDOM_SEED)
     collection = pd.concat([texts[is_target], others]).tolist()
     return collection, {review_id(text): i for i, text in enumerate(collection)}
 
