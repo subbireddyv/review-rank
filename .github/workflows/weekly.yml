@@ -19,7 +19,7 @@ jobs:
         with: { node-version: 26 }
       - run: npm ci --ignore-scripts
         working-directory: demo
-      - run: node check_page.mjs https://subbireddyv.github.io/fuzzy_bert_lstm/
+      - run: node check_page.mjs https://subbireddyv.github.io/review-rank/
         working-directory: demo
 
   known-vulnerabilities:
