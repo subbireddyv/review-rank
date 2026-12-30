@@ -187,3 +187,9 @@ This builds `demo/site` and tests it in Chrome at phone and laptop size.
 
 [`DATA.md`](DATA.md) lists the datasets and their terms. The code can also test on Yelp reviews, but those results are
 not published here, because Yelp's terms ask for approval first.
+
+## License
+
+The code is under the [MIT License](LICENSE). The license does not cover the datasets: they belong to their
+owners and have their own terms, listed in [`DATA.md`](DATA.md). The fonts of the demo have
+[their own license](demo/public/fonts/geist-LICENSE.txt).
