@@ -73,17 +73,16 @@ export class Classifier extends Encoder {
     });
   }
 
-  /** How much the probability of `label` drops without each word. */
-  async wordImportance(words, label, onPart = () => {}) {
+  /** How much the probability of `label` drops without each of the first `count` words. */
+  async wordImportance(words, label, count = words.length) {
     const [{ probabilities }] = await this.classify([words.join(" ")]);
     const importance = [];
-    for (let start = 0; start < words.length; start += 8) {
+    for (let start = 0; start < count; start += 8) {
       const texts = words
-        .slice(start, start + 8)
+        .slice(start, Math.min(start + 8, count))
         .map((_, i) => words.filter((_, j) => j !== start + i).join(" "));
       const answers = await this.classify(texts);
       importance.push(...answers.map((answer) => probabilities[label] - answer.probabilities[label]));
-      onPart(importance);
     }
     return importance;
   }

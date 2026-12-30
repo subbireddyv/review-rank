@@ -106,18 +106,18 @@ function showAnswer({ probabilities, label, helpfulness }, votes, wordCount) {
   $("answer").hidden = false;
   $("answer").dataset.ready = "sentiment";
   $("review-status").textContent = wordCount > MAX_EXPLAINED_WORDS
-    ? `Only the first ${MAX_EXPLAINED_WORDS} words are read here, so that phones can explain them.` : "";
+    ? `Only the first ${MAX_EXPLAINED_WORDS} words are coloured, because each one takes time to check.` : "";
 }
 
 function showWords(words, importance, label) {
   const strongest = Math.max(...importance.map(Math.abs), 0.02);
   $("words").replaceChildren(
     ...words.flatMap((word, i) => {
-      const strength = Math.min(4, Math.round((Math.abs(importance[i]) / strongest) * 4));
+      const strength = Math.min(4, Math.round((Math.abs(importance[i] ?? 0) / strongest) * 4));
       const side = importance[i] > 0 ? "for" : "against";
       const mark = make("span", { textContent: word });
       if (strength > 0) mark.className = `word is-${side}-${strength}`;
-      mark.title = `${importance[i] > 0 ? "+" : ""}${(importance[i] * 100).toFixed(1)} points`;
+      if (i < importance.length) mark.title = `${importance[i] > 0 ? "+" : ""}${(importance[i] * 100).toFixed(1)} points`;
       return [mark, " "];
     }),
   );
@@ -129,21 +129,20 @@ function showWords(words, importance, label) {
 
 $("review-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const all = cleanText($("review").value).split(" ").filter(Boolean);
-  if (!all.length) return;
-  const words = all.slice(0, MAX_EXPLAINED_WORDS);
+  const words = cleanText($("review").value).split(" ").filter(Boolean);
+  if (!words.length) return;
   const votes = readVotes();
   let label = null;
   delete $("answer").dataset.ready;
   $("words").textContent = words.join(" ");
   $("review-status").textContent = "Reading";
-  ask("analyse", { words }, (message) => {
+  ask("analyse", { words, explained: Math.min(words.length, MAX_EXPLAINED_WORDS) }, (message) => {
     if (message.step === "progress") showProgress("review", message.share);
     if (message.step === "error") showProblem("review");
     if (message.step === "words") showWords(words, message.importance, label);
     if (message.step === "answer") {
       label = message.label;
-      showAnswer(message, votes, all.length);
+      showAnswer(message, votes, words.length);
       $("answer").scrollIntoView({ block: "nearest" });
     }
   });

@@ -1,0 +1,39 @@
+{
+  "rules": "votes",
+  "use_predicted_helpfulness": false,
+  "results_note": "All models were tested on the same 14,971 reviews that none of them learned from. Macro F1 counts negative, neutral and positive reviews equally. The small browser model is the one that runs on this page.",
+  "mistakes": [
+    {
+      "kind": "The stars do not match the text",
+      "review": "3efc18925dc2c7aa"
+    },
+    {
+      "kind": "Angry words, five stars",
+      "review": "cba840d6cdf75394"
+    },
+    {
+      "kind": "Complains about another product",
+      "review": "3a2d4c4c318e6f8f"
+    },
+    {
+      "kind": "Praises another product",
+      "review": "2bfb9a3324659963"
+    },
+    {
+      "kind": "A rhetorical question",
+      "review": "d1d8efc940f5671c"
+    },
+    {
+      "kind": "Good and bad in one sentence",
+      "review": "e5c2019dfaea4ecc"
+    },
+    {
+      "kind": "A mild compliment",
+      "review": "b8a5eb69d21f67f3"
+    },
+    {
+      "kind": "Three stars that read like one",
+      "review": "236e53ac491e5dfc"
+    }
+  ]
+}

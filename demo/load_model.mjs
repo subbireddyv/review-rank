@@ -2,11 +2,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Tokenizer } from "@huggingface/tokenizers";
-import * as ort from "onnxruntime-web/wasm";
+// The bundled version does not start in Node, so this names the file that the page uses.
+import * as ort from "./node_modules/onnxruntime-web/dist/ort.wasm.min.mjs";
 import { Classifier } from "./review.js";
 
-export async function loadClassifier(folder, threads = 4) {
-  ort.env.wasm.numThreads = threads;
+export async function loadClassifier(folder) {
+  ort.env.wasm.numThreads = 1;
   const json = async (file) => JSON.parse(await readFile(join(folder, file), "utf8"));
   const settings = await json("settings.json");
   const tokenizer = new Tokenizer(

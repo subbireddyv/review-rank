@@ -23,7 +23,10 @@ const rows = [];
 for (const { name, file, part } of shown) {
   const { metrics } = JSON.parse(await readFile(new URL(`../results/${file}.json`, here)));
   const found = part.split(".").filter(Boolean).reduce((value, key) => value[key], metrics);
-  rows.push({ name, accuracy: found.accuracy, macro_f1: found.macro_f1, auc: found.auc });
+  // Models trained with several seeds are saved with their average.
+  const value = (metric) => found[metric]?.mean ?? found[metric];
+  rows.push({ name, accuracy: value("accuracy"), macro_f1: value("macro_f1"), auc: value("auc") });
 }
 await writeFile(new URL("results.json", site), JSON.stringify(rows));
+await writeFile(new URL("version.json", site), JSON.stringify({ version: process.env.VERSION ?? "local" }));
 console.log("Built demo/site");

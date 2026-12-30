@@ -1,1 +1,32 @@
-[{"name":"TF-IDF","file":"baseline_tfidf","part":"with_offsets"}]
+[
+  {
+    "name": "Always \"positive\"",
+    "file": "baseline_always_positive",
+    "part": ""
+  },
+  {
+    "name": "Frozen BERT + LSTM, the first version",
+    "file": "frozen_bert_lstm_cls",
+    "part": ""
+  },
+  {
+    "name": "TF-IDF + logistic regression",
+    "file": "baseline_tfidf",
+    "part": "with_offsets"
+  },
+  {
+    "name": "Small browser model",
+    "file": "small_shared_test",
+    "part": "sentiment.with_offsets"
+  },
+  {
+    "name": "DistilBERT, sentiment only",
+    "file": "distilbert_256_seeds",
+    "part": "with_offsets"
+  },
+  {
+    "name": "DistilBERT, sentiment and helpfulness",
+    "file": "shared_256_seeds",
+    "part": "with_offsets"
+  }
+]

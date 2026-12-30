@@ -66,11 +66,11 @@ const search = once(async (report) => {
 });
 
 const tasks = {
-  async analyse({ words }, reply, report) {
+  async analyse({ words, explained }, reply, report) {
     const model = await classifier(report);
     const [answer] = await model.classify([words.join(" ")]);
     reply({ step: "answer", ...answer });
-    const importance = await model.wordImportance(words, answer.label);
+    const importance = await model.wordImportance(words, answer.label, explained);
     reply({ step: "words", importance });
   },
   async search({ question }, reply, report) {

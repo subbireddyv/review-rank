@@ -30,6 +30,16 @@ function serve() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
+/** Pages can show the previous version for some minutes after a release. */
+async function waitForVersion(url, expected) {
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const response = await fetch(new URL(`version.json?now=${Date.now()}`, url));
+    if (response.ok && (await response.json()).version === expected) return;
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
+  }
+  throw new Error(`${url} does not show version ${expected}`);
+}
+
 async function visit(browser, url, name, viewport) {
   const page = await browser.newPage({ viewport, isMobile: name === "phone", hasTouch: name === "phone" });
   const problems = [];
@@ -73,6 +83,7 @@ async function visit(browser, url, name, viewport) {
 
 const server = address ? null : await serve();
 const url = address ?? `http://127.0.0.1:${server.address().port}/`;
+if (process.env.EXPECTED_VERSION) await waitForVersion(url, process.env.EXPECTED_VERSION);
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const [name, viewport] of Object.entries(SIZES)) await visit(browser, url, name, viewport);

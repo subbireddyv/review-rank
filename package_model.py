@@ -14,7 +14,7 @@ from data_loader import prepare_data
 from decision import decide
 from embeddings import embed
 from export_onnx import ClassifierForExport, SearchForExport, export
-from fuzzy_rules import HAND_WRITTEN
+from fuzzy_rules import HAND_WRITTEN, load_learned_rules
 from results_file import load_result
 from review_search import load_collection, review_id
 from scoring import load_finetuned, score_texts
@@ -93,8 +93,7 @@ def main(argv=None):
         choices = json.load(f)
     rules = HAND_WRITTEN
     if choices["rules"] != "hand_written":
-        with open(os.path.join(config.RESULTS_DIR, "learned_rules.json"), encoding="utf-8") as f:
-            rules = json.load(f)[choices["rules"]]
+        rules = load_learned_rules()[choices["rules"]]
 
     os.makedirs(PACKAGE_DIR, exist_ok=True)
     settings, classifier_size = pack_classifier(args.model)
