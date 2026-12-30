@@ -32,6 +32,7 @@ NUM_CLASSES = 3
 BERT_MODEL_NAME = os.environ.get("FBL_BERT_MODEL", "bert-base-uncased")
 BERT_MAX_LEN = 128
 FREEZE_BERT = True
+SEARCH_MODEL = os.environ.get("FBL_SEARCH_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 
 LSTM_HIDDEN_SIZE = 256
 LSTM_NUM_LAYERS = 2

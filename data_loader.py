@@ -169,6 +169,19 @@ def load_user_sample(n_users=config.RANK_USERS, seed=config.RANDOM_SEED, path=No
     return df
 
 
+def load_likes(path=None):
+    """Who rated which product well, for every user in the file. Reads no review text."""
+    saved = os.path.join(config.DATA_DIR, "likes.pkl")
+    if os.path.exists(saved):
+        return pd.read_pickle(saved)
+    with gzip.open(path or config.RAW_DATA_PATH, "rb") as f:
+        reviews = (json.loads(line) for line in f)
+        rows = [(r["reviewerID"], r["asin"]) for r in reviews if r["overall"] >= config.RELEVANT_RATING]
+    df = pd.DataFrame(rows, columns=["reviewer_id", "asin"])
+    df.to_pickle(saved)
+    return df
+
+
 def split_by_time(df, test_fraction=config.RANK_TEST_FRACTION):
     """Hold out the latest reviews of each user: the last part for test, the part before for validation."""
     df = df.sort_values(["reviewer_id", "timestamp", "asin"]).reset_index(drop=True)

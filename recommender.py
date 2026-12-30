@@ -3,6 +3,7 @@
 import itertools
 
 import numpy as np
+import torch
 
 import config
 
@@ -61,16 +62,14 @@ class RankingTest:
 
     def recommend(self, scores_for, k, batch=256):
         """`scores_for(users)` returns one row of product scores per user."""
-        k = min(k, len(self.products) - 1)
+        k = min(k, len(self.products))
         lists = []
         for start in range(0, len(self.users), batch):
             users = self.users[start : start + batch]
-            scores = np.array(scores_for(users), dtype=np.float64)
-            for row, user in enumerate(users):
-                scores[row, self.seen[user]] = -np.inf
-            best = np.argpartition(-scores, k, axis=1)[:, :k]
-            order = np.argsort(-np.take_along_axis(scores, best, axis=1), axis=1, kind="stable")
-            lists.extend(self.products[np.take_along_axis(best, order, axis=1)].tolist())
+            scores = torch.as_tensor(scores_for(users)).clone()
+            rows = [row for row, user in enumerate(users) for _ in self.seen[user]]
+            scores[rows, [product for user in users for product in self.seen[user]]] = -torch.inf
+            lists.extend(self.products[scores.topk(k, dim=1).indices.cpu().numpy()].tolist())
         return lists
 
     def measure(self, scores_for, ks=config.TOP_K):
