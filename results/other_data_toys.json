@@ -1,0 +1,90 @@
+{
+  "name": "other_data_toys",
+  "model": "trained on Electronics only",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "runs": {
+      "distilbert_both_tasks": [
+        "shared_256",
+        "shared_256_seed43",
+        "shared_256_seed44"
+      ],
+      "small_browser_model": [
+        "small_shared"
+      ],
+      "tfidf": [
+        "baseline_tfidf"
+      ]
+    },
+    "repeats": 10000,
+    "measured_on": "test"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "tfidf": {
+      "accuracy": 0.8618,
+      "macro_f1": 0.6303,
+      "auc": 0.9023,
+      "f1_neutral": 0.3672,
+      "95_percent_range": [
+        0.6176,
+        0.6428
+      ],
+      "runs": 1,
+      "fall_from_electronics": {
+        "difference": 0.0202,
+        "95_percent_range": [
+          0.0037,
+          0.0373
+        ],
+        "p_value": 0.019598040195980403
+      }
+    },
+    "distilbert_both_tasks": {
+      "accuracy": 0.8818,
+      "macro_f1": 0.6986,
+      "auc": 0.9401,
+      "f1_neutral": 0.4898,
+      "95_percent_range": [
+        0.6861,
+        0.7108
+      ],
+      "runs": 3,
+      "fall_from_electronics": {
+        "difference": 0.0067,
+        "95_percent_range": [
+          -0.0083,
+          0.0222
+        ],
+        "p_value": 0.38516148385161486
+      }
+    },
+    "small_browser_model": {
+      "accuracy": 0.8759,
+      "macro_f1": 0.6561,
+      "auc": 0.9191,
+      "f1_neutral": 0.4137,
+      "95_percent_range": [
+        0.6432,
+        0.6689
+      ],
+      "runs": 1,
+      "fall_from_electronics": {
+        "difference": 0.0078,
+        "95_percent_range": [
+          -0.0087,
+          0.0245
+        ],
+        "p_value": 0.3645635436456354
+      }
+    }
+  }
+}

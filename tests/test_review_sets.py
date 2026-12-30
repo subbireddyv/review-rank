@@ -7,7 +7,7 @@ from data_loader import download
 
 def test_yelp_stars_and_line_breaks(tmp_path, monkeypatch):
     path = tmp_path / "yelp.parquet"
-    texts = [r"Cold food,\nslow service and rude", "It was an okay lunch for me", "The best dinner in this town"]
+    texts = [r"Cold food,\nslow service and rude", "It was an okay lunch for me", "Best dinner in this town"]
     pd.DataFrame({"label": [0, 2, 4], "text": texts}).to_parquet(path)
     monkeypatch.setattr(review_sets, "file_path", lambda name: str(path))
     df = review_sets.read_yelp("test", 10).sort_values("rating")
