@@ -3,7 +3,7 @@
 Reads a product review, works out how positive and how helpful it is, and turns that into a score from
 0 to 10 with fuzzy rules you can read. A recommender then ranks products for each user.
 
-**Live demo:** https://subbireddyv.github.io/fuzzy_bert_lstm/ The model runs in your browser.
+**Live demo:** coming soon
 
 **Read more:** [report (Word)](docs/Fuzzy-Reviews-Report.docx) · [slides (PowerPoint)](docs/Fuzzy-Reviews-Slides.pptx) · [model card](MODEL_CARD.md)
 

@@ -1,7 +1,5 @@
 line-length = 110
 target-version = "py315"
-# The first version of the embedding code. Nothing imports it.
-extend-exclude = ["bert_embeddings.py"]
 
 [lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
