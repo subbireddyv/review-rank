@@ -2,6 +2,7 @@ import json
 import os
 
 import numpy as np
+import pandas as pd
 import pytest
 import torch
 
@@ -52,6 +53,17 @@ def test_stopped_run_gives_the_same_model_as_one_run(small_data, monkeypatch):
                       for name in ("whole", "stopped"))
     # Dropout draws different numbers after a restart, so the results are close but not equal.
     assert whole == pytest.approx(stopped, abs=0.2)
+
+
+def test_predictions_keep_the_order_of_the_reviews(tiny_bert, monkeypatch):
+    tokenizer = finetune.AutoTokenizer.from_pretrained(tiny_bert)
+    texts = ["the battery", "great camera and sound after two weeks", "broken", "screen was okay"]
+    data = finetune.TaskData(pd.DataFrame({"text": texts, "target": 0}), "target", tokenizer, 32)
+    model = ReviewModel.from_pretrained(str(tiny_bert)).eval()
+    whole = finetune.predict_logits(model, data, "sentiment", torch.device("cpu"))
+    monkeypatch.setattr(finetune, "PREDICT_TOKENS", 1)
+    one_by_one = finetune.predict_logits(model, data, "sentiment", torch.device("cpu"))
+    assert np.allclose(whole, one_by_one, atol=1e-5)
 
 
 def test_epoch_plan_uses_every_review_once():

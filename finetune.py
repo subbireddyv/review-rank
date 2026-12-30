@@ -26,6 +26,8 @@ from train import get_device, save_atomically
 logger = logging.getLogger(__name__)
 CHECKPOINT_EVERY = 500
 SEARCH_WINDOW = 50
+# Long reviews get smaller batches, because 128 reviews of 256 tokens do not fit into 4 GB.
+PREDICT_TOKENS = 8192
 
 
 def parse_args(argv=None):
@@ -94,12 +96,16 @@ def autocast(device):
 
 
 @torch.no_grad()
-def predict_logits(model, data, task, device, batch_size=128):
+def predict_logits(model, data, task, device):
     model.eval()
+    if device.type == "cuda":
+        torch.cuda.empty_cache()
     outputs = np.zeros((len(data.tokens), model.heads[task].out_features), dtype=np.float32)
-    order = np.argsort(data.lengths)
-    for start in range(0, len(order), batch_size):
-        rows = order[start : start + batch_size]
+    order = np.argsort(-data.lengths)
+    start = 0
+    while start < len(order):
+        rows = order[start : start + max(1, PREDICT_TOKENS // data.lengths[order[start]])]
+        start += len(rows)
         batch = data.batch(rows, device)
         with autocast(device):
             logits = model(batch["input_ids"], batch["attention_mask"], task)
@@ -194,7 +200,8 @@ def measure_sentiment(val_logits, val_labels, logits, labels):
 def main(argv=None):
     args = parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for library in ("httpx", "transformers", "kernels"):
+        logging.getLogger(library).setLevel(logging.WARNING)
     device = get_device()
     torch.manual_seed(args.seed)
     tokenizer = AutoTokenizer.from_pretrained(args.encoder)
