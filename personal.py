@@ -13,7 +13,7 @@ import torch
 import config
 from data_loader import load_likes, load_user_sample, split_by_time
 from embeddings import embed
-from fuzzy_rules import HAND_WRITTEN, score_reviews
+from fuzzy_rules import load_learned_rules, score_reviews
 from matrix_factorisation import MatrixFactorisation
 from rank_products import best_prior
 from recommender import RankingTest, popularity, product_scores
@@ -94,7 +94,7 @@ def pick(ranking, options):
 
 def fuzzy_column(df, sentiment_model, cache):
     positive = score_texts(df, sentiment_model, "sentiment", cache)[:, 2]
-    return score_reviews(positive, df["helpful_ratio"], HAND_WRITTEN)
+    return score_reviews(positive, df["helpful_ratio"], load_learned_rules()["votes"])
 
 
 def tune_factorisation(known):
@@ -155,6 +155,7 @@ def main(argv=None):
                 seed=config.RANDOM_SEED,
                 settings={"users_sampled": config.RANK_USERS, **settings, "prior_reviews": prior,
                           "text_weight": text_weight, "fuzzy_weight": fuzzy_weight,
+                          "fuzzy_rules": "learned, votes",
                           "validation_ndcg@10": {"factorisation": tuning, "text_weight": text_tuning,
                                                  "fuzzy_weight": fuzzy_tuning}})
     for name, values in metrics.items():
