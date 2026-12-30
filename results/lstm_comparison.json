@@ -1,0 +1,30 @@
+{
+  "name": "lstm_comparison",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "measured_on": "validation",
+    "max_tokens": 256,
+    "repeats": 1000
+  },
+  "metrics": {
+    "distilbert_256": {
+      "macro_f1": 0.7072,
+      "calibration_error_before": 0.0121,
+      "calibration_error_after": 0.0059
+    },
+    "distilbert_256_lstm": {
+      "macro_f1": 0.7073,
+      "calibration_error_before": 0.0136,
+      "calibration_error_after": 0.0108
+    },
+    "gain_from_lstm": {
+      "mean": 0.0001,
+      "95_percent_range": [
+        -0.0067,
+        0.0072
+      ]
+    }
+  }
+}
