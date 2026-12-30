@@ -1,0 +1,53 @@
+{
+  "name": "dataset_toys",
+  "model": null,
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "files": {
+      "toys": {
+        "url": "https://snap.stanford.edu/data/amazon/productGraph/categoryFiles/reviews_Toys_and_Games_5.json.gz",
+        "bytes": 42057555,
+        "rows": 167597
+      }
+    },
+    "sample": 100000
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "training": {
+      "reviews": 69566,
+      "negative_neutral_positive": [
+        0.0657,
+        0.097,
+        0.8373
+      ],
+      "median_words": 64
+    },
+    "validation": {
+      "reviews": 15000,
+      "negative_neutral_positive": [
+        0.0653,
+        0.0967,
+        0.8379
+      ],
+      "median_words": 62
+    },
+    "test": {
+      "reviews": 15000,
+      "negative_neutral_positive": [
+        0.0654,
+        0.0967,
+        0.8379
+      ],
+      "median_words": 64
+    }
+  }
+}

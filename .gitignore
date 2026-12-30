@@ -24,3 +24,7 @@ Thumbs.db
 demo/node_modules/
 demo/site/
 dist/
+
+# Yelp must approve results before they are published, see DATA.md
+results/yelp/
+results/predictions/yelp/

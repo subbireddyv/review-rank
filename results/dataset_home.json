@@ -1,0 +1,53 @@
+{
+  "name": "dataset_home",
+  "model": null,
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "files": {
+      "home": {
+        "url": "https://snap.stanford.edu/data/amazon/productGraph/categoryFiles/reviews_Home_and_Kitchen_5.json.gz",
+        "bytes": 138126598,
+        "rows": 551682
+      }
+    },
+    "sample": 100000
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
+  },
+  "metrics": {
+    "training": {
+      "reviews": 69952,
+      "negative_neutral_positive": [
+        0.0927,
+        0.0823,
+        0.8251
+      ],
+      "median_words": 61
+    },
+    "validation": {
+      "reviews": 15000,
+      "negative_neutral_positive": [
+        0.0927,
+        0.0823,
+        0.8251
+      ],
+      "median_words": 60
+    },
+    "test": {
+      "reviews": 15000,
+      "negative_neutral_positive": [
+        0.0927,
+        0.0823,
+        0.8251
+      ],
+      "median_words": 62
+    }
+  }
+}

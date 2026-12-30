@@ -21,26 +21,29 @@ logger = logging.getLogger(__name__)
 
 
 def download_dataset():
-    """Download the reviews. An incomplete file is never left under the final name."""
-    path = config.RAW_DATA_PATH
+    download(config.DATASET_URL, config.RAW_DATA_PATH, config.DATASET_BYTES)
+
+
+def download(url, path, expected_bytes):
+    """Download a file once. An incomplete file is never left under the final name."""
     if os.path.exists(path):
         size = os.path.getsize(path)
-        if size == config.DATASET_BYTES:
+        if size == expected_bytes:
             return
         raise ValueError(
-            f"{path} has {size:,} bytes, expected {config.DATASET_BYTES:,}. "
+            f"{path} has {size:,} bytes, expected {expected_bytes:,}. "
             "Move it away and run again to download a complete copy."
         )
 
     partial = path + ".part"
-    logger.info("Downloading %s", config.DATASET_URL)
-    with urllib.request.urlopen(config.DATASET_URL, timeout=60) as response, open(partial, "wb") as f:
+    logger.info("Downloading %s", url)
+    with urllib.request.urlopen(url, timeout=60) as response, open(partial, "wb") as f:
         shutil.copyfileobj(response, f, length=1 << 20)
 
     size = os.path.getsize(partial)
-    if size != config.DATASET_BYTES:
+    if size != expected_bytes:
         os.remove(partial)
-        raise ValueError(f"The download stopped at {size:,} of {config.DATASET_BYTES:,} bytes.")
+        raise ValueError(f"The download stopped at {size:,} of {expected_bytes:,} bytes.")
     os.replace(partial, path)
 
 
