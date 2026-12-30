@@ -1,6 +1,6 @@
 import * as ort from "./vendor/ort.wasm.min.mjs";
 import { Tokenizer } from "./vendor/tokenizers.min.mjs";
-import { Classifier, ReviewSearch } from "./review.js";
+import { Classifier } from "./review.js";
 
 ort.env.wasm.wasmPaths = new URL("./vendor/", import.meta.url).href;
 // More threads need special response headers that GitHub Pages cannot send.
@@ -28,15 +28,15 @@ async function downloadWithProgress(path, size, report) {
   return data;
 }
 
-async function loadModel(name, report) {
+async function loadClassifier(report) {
   const settings = await json("settings.json");
   const [tokenizer, tokenizerSettings, weights] = await Promise.all([
-    json(`${name}_tokenizer.json`),
-    json(`${name}_tokenizer_config.json`),
-    downloadWithProgress(`${name}.onnx`, settings.sizes[name], report),
+    json("classifier_tokenizer.json"),
+    json("classifier_tokenizer_config.json"),
+    downloadWithProgress("classifier.onnx", settings.sizes.classifier, report),
   ]);
   const session = await ort.InferenceSession.create(weights);
-  return { settings, session, tokenizer: new Tokenizer(tokenizer, tokenizerSettings) };
+  return new Classifier(ort, new Tokenizer(tokenizer, tokenizerSettings), session, settings);
 }
 
 /** Loads something once. After a failed download the next call tries again. */
@@ -51,19 +51,7 @@ function once(load) {
   };
 }
 
-const classifier = once(async (report) => {
-  const { settings, session, tokenizer } = await loadModel("classifier", report);
-  return new Classifier(ort, tokenizer, session, settings);
-});
-
-const search = once(async (report) => {
-  const [{ session, tokenizer }, reviews, vectors] = await Promise.all([
-    loadModel("search", report),
-    json("reviews.json"),
-    download("vectors.bin").then((response) => response.arrayBuffer()),
-  ]);
-  return new ReviewSearch(ort, tokenizer, session, reviews, new Int8Array(vectors));
-});
+const classifier = once(loadClassifier);
 
 const tasks = {
   async analyse({ words, explained }, reply, report) {
@@ -72,10 +60,6 @@ const tasks = {
     reply({ step: "answer", ...answer });
     const importance = await model.wordImportance(words, answer.label, explained);
     reply({ step: "words", importance });
-  },
-  async search({ question }, reply, report) {
-    const model = await search(report);
-    reply({ step: "found", reviews: await model.find(question) });
   },
 };
 

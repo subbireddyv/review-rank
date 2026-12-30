@@ -1,4 +1,4 @@
-"""Pack the small model, the search and everything else the demo needs into dist/model."""
+"""Pack the small model and everything else the demo needs into dist/model."""
 
 import argparse
 import json
@@ -6,23 +6,18 @@ import os
 import shutil
 
 import numpy as np
-from transformers import AutoModel, AutoTokenizer
+import pandas as pd
 
 import config
-from compare_fuzzy import load_products
-from data_loader import prepare_data
+from data_loader import clean_text
 from decision import decide
-from embeddings import embed
-from export_onnx import ClassifierForExport, SearchForExport, export
+from export_onnx import ClassifierForExport, export
 from fuzzy_rules import HAND_WRITTEN, load_learned_rules
 from results_file import load_result
-from review_search import load_collection, review_id
-from scoring import load_finetuned, score_texts
+from scoring import load_finetuned, predict_texts
 
 PACKAGE_DIR = os.path.join(config.WORK_DIR, "dist", "model")
 CHOICES_PATH = os.path.join(config.BASE_DIR, "demo", "choices.json")
-SEARCHABLE_REVIEWS = 2000
-LONGEST_SHOWN = 400
 
 
 def write_json(name, content):
@@ -30,11 +25,11 @@ def write_json(name, content):
         json.dump(content, f, ensure_ascii=False)
 
 
-def save_tokenizer(tokenizer, name):
+def save_tokenizer(tokenizer):
     folder = os.path.join(PACKAGE_DIR, "tokenizer")
     tokenizer.save_pretrained(folder)
     for file in ("tokenizer.json", "tokenizer_config.json"):
-        shutil.move(os.path.join(folder, file), os.path.join(PACKAGE_DIR, f"{name}_{file}"))
+        shutil.move(os.path.join(folder, file), os.path.join(PACKAGE_DIR, f"classifier_{file}"))
     shutil.rmtree(folder)
 
 
@@ -42,47 +37,27 @@ def pack_classifier(name):
     model, tokenizer, settings = load_finetuned(name)
     path = os.path.join(PACKAGE_DIR, "classifier.onnx")
     export(ClassifierForExport(model), path, ["sentiment", "helpfulness"])
-    save_tokenizer(tokenizer, "classifier")
+    save_tokenizer(tokenizer)
     return settings, os.path.getsize(path)
 
 
-def pack_search(reviews):
-    """`reviews` needs the columns text and rating. No user names or product numbers are packed."""
-    path = os.path.join(PACKAGE_DIR, "search.onnx")
-    export(SearchForExport(AutoModel.from_pretrained(config.SEARCH_MODEL)), path, ["vector"])
-    save_tokenizer(AutoTokenizer.from_pretrained(config.SEARCH_MODEL), "search")
-    vectors = np.round(embed(reviews["text"].tolist()) * 127).astype(np.int8)
-    vectors.tofile(os.path.join(PACKAGE_DIR, "vectors.bin"))
-    write_json("reviews.json", [{"text": text, "stars": int(stars)}
-                                for text, stars in zip(reviews["text"], reviews["rating"])])
-    return os.path.getsize(path)
+def made_up_mistakes(name, settings, examples):
+    """Made-up reviews that the model gets wrong, and how many test reviews it got wrong.
 
-
-def searchable_reviews():
-    texts, _ = load_collection([])
-    products = load_products().drop_duplicates("text")
-    reviews = products.set_index("text").loc[texts].reset_index()
-    return reviews[reviews["text"].str.len() <= LONGEST_SHOWN].head(SEARCHABLE_REVIEWS)
-
-
-def real_mistakes(name, settings, choices):
-    """The chosen wrong answers on test reviews. The repository holds only the ids of the texts."""
-    test_df = prepare_data()[2]
-    probabilities = score_texts(test_df, name, "sentiment", "test")
+    No real review is packed, because the dataset states no licence.
+    """
+    shown = pd.DataFrame(examples)
+    probabilities = predict_texts(shown.assign(text=clean_text(shown["text"])), name, "sentiment")
     predicted = decide(probabilities, settings["offsets"])
-    labels = test_df["label"].to_numpy()
-    row_of = {review_id(text): i for i, text in enumerate(test_df["text"])}
-    mistakes = []
-    for choice in choices:
-        row = row_of[choice["review"]]
-        if predicted[row] == labels[row]:
-            raise ValueError(f"The model gets {choice['review']} right now. Choose another example.")
-        mistakes.append({
-            "kind": choice["kind"], "text": test_df["text"][row], "stars": int(test_df["rating"][row]),
-            "label": int(labels[row]), "predicted": int(predicted[row]),
-            "probability": round(float(probabilities[row, predicted[row]]), 4),
-        })
-    return {"reviews": len(test_df), "wrong": int((predicted != labels).sum()), "mistakes": mistakes}
+    labels = shown["stars"].map(config.RATING_TO_LABEL)
+    right = shown["text"][predicted == labels].tolist()
+    if right:
+        raise ValueError(f"The model gets these right. Choose others: {right}")
+    table = np.array(load_result(f"{name}_test")["metrics"]["sentiment"]["with_offsets"]["confusion_matrix"])
+    mistakes = [{**example, "label": int(label), "predicted": int(answer),
+                 "probability": round(float(row[answer]), 4)}
+                for example, label, answer, row in zip(examples, labels, predicted, probabilities)]
+    return {"reviews": int(table.sum()), "wrong": int(table.sum() - np.trace(table)), "mistakes": mistakes}
 
 
 def main(argv=None):
@@ -95,15 +70,17 @@ def main(argv=None):
     if choices["rules"] != "hand_written":
         rules = load_learned_rules()[choices["rules"]]
 
-    os.makedirs(PACKAGE_DIR, exist_ok=True)
+    # Start empty, so that no file of an older package is published.
+    shutil.rmtree(PACKAGE_DIR, ignore_errors=True)
+    os.makedirs(PACKAGE_DIR)
     settings, classifier_size = pack_classifier(args.model)
-    write_json("mistakes.json", real_mistakes(args.model, settings, choices["mistakes"]))
+    write_json("mistakes.json", made_up_mistakes(args.model, settings, choices["mistakes"]))
     test = load_result(f"{args.model}_test")
     write_json("settings.json", {
         "model": args.model, "date": test["date"], "max_tokens": settings["max_len"],
         "temperature": settings["temperature"], "offsets": settings["offsets"], "rules": rules,
         "use_predicted_helpfulness": choices["use_predicted_helpfulness"],
-        "sizes": {"classifier": classifier_size, "search": pack_search(searchable_reviews())},
+        "sizes": {"classifier": classifier_size},
         "results_note": choices["results_note"],
     })
     print("Packed", sorted(os.listdir(PACKAGE_DIR)))

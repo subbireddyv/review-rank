@@ -11,4 +11,4 @@ Terms read on 29 December 2026.
 Because of the last point, results measured on Yelp are not part of this repository. The code to repeat
 the tests is.
 
-The demo shows short Amazon reviews without user names.
+The demo and its model package contain no reviews from these datasets. The examples on the page are made up.

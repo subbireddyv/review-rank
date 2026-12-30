@@ -1,17 +1,16 @@
 import json
 import os
 
-import numpy as np
+import pandas as pd
 import pytest
 
 import config
 import finetune
 import package_model
-from data_loader import prepare_data, preprocess, read_reviews
+from data_loader import clean_text
 from decision import decide
 from make_demo_cases import CASES_PATH, as_text
-from review_search import review_id
-from scoring import score_texts
+from scoring import predict_texts
 
 
 def test_demo_cases_are_current():
@@ -26,34 +25,47 @@ def small_model(dataset, tiny_bert, monkeypatch):
     monkeypatch.setattr(config, "PROCESSED_PATH", os.path.join(config.DATA_DIR, "processed_small.csv"))
     finetune.main(["--encoder", str(tiny_bert), "--name", "small", "--tasks", "sentiment", "helpfulness",
                    "--epochs", "1", "--max-len", "32", "--test"])
-    preprocess(read_reviews(dataset)).to_pickle(os.path.join(config.DATA_DIR, "products_electronics.pkl"))
     return "small"
 
 
-def wrong_answer(name):
-    """The id of a test review that the tiny model gets wrong."""
-    test_df = prepare_data()[2]
-    settings = package_model.load_result(f"{name}_val")["settings"]
-    predicted = decide(score_texts(test_df, name, "sentiment", "test"), settings["offsets"])
-    return review_id(test_df["text"][np.flatnonzero(predicted != test_df["label"])[0]])
+def examples(name, wrong):
+    """Made-up reviews whose stars do or do not fit the answer of the tiny model."""
+    texts = pd.Series(["The camera is great, but the cable is broken!", "Okay sound. It works."])
+    probabilities = predict_texts(pd.DataFrame({"text": clean_text(texts)}), name, "sentiment")
+    predicted = decide(probabilities, package_model.load_result(f"{name}_val")["settings"]["offsets"])
+    stars = {0: 1, 1: 3, 2: 5}
+    return [{"kind": "Example", "text": text, "stars": stars[(answer + wrong) % 3]}
+            for text, answer in zip(texts, predicted)]
 
 
-def test_package_has_everything_the_page_loads(small_model, monkeypatch, tmp_path):
+def pack(name, mistakes, monkeypatch, tmp_path):
     choices = {"rules": "hand_written", "use_predicted_helpfulness": True, "results_note": "Test",
-               "mistakes": [{"review": wrong_answer(small_model), "kind": "Example"}]}
+               "mistakes": mistakes}
     path = tmp_path / "choices.json"
     path.write_text(json.dumps(choices), encoding="utf-8")
     monkeypatch.setattr(package_model, "CHOICES_PATH", str(path))
-    package_model.main(["--model", small_model])
+    package_model.main(["--model", name])
 
-    packed = set(os.listdir(package_model.PACKAGE_DIR))
-    assert packed == {
+
+def test_package_has_what_the_page_loads_and_no_real_reviews(small_model, monkeypatch, tmp_path):
+    os.makedirs(package_model.PACKAGE_DIR, exist_ok=True)
+    old_file = os.path.join(package_model.PACKAGE_DIR, "reviews.json")
+    with open(old_file, "w", encoding="utf-8") as f:
+        f.write("[]")
+    mistakes = examples(small_model, wrong=True)
+    pack(small_model, mistakes, monkeypatch, tmp_path)
+
+    assert set(os.listdir(package_model.PACKAGE_DIR)) == {
         "classifier.onnx", "classifier_tokenizer.json", "classifier_tokenizer_config.json",
-        "search.onnx", "search_tokenizer.json", "search_tokenizer_config.json",
-        "reviews.json", "vectors.bin", "settings.json", "mistakes.json",
+        "settings.json", "mistakes.json",
     }
-    with open(os.path.join(package_model.PACKAGE_DIR, "reviews.json"), encoding="utf-8") as f:
-        reviews = json.load(f)
-    assert set(reviews[0]) == {"text", "stars"}, "no user names or product numbers"
-    vectors = os.path.getsize(os.path.join(package_model.PACKAGE_DIR, "vectors.bin"))
-    assert vectors == len(reviews) * 32
+    with open(os.path.join(package_model.PACKAGE_DIR, "mistakes.json"), encoding="utf-8") as f:
+        packed = json.load(f)
+    assert [example["text"] for example in packed["mistakes"]] == [example["text"] for example in mistakes]
+    assert all(example["label"] != example["predicted"] for example in packed["mistakes"])
+
+
+def test_an_example_that_the_model_gets_right_is_refused(small_model):
+    settings = package_model.load_result(f"{small_model}_val")["settings"]
+    with pytest.raises(ValueError, match="gets these right"):
+        package_model.made_up_mistakes(small_model, settings, examples(small_model, wrong=False))

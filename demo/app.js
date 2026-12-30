@@ -39,16 +39,16 @@ function ask(task, input, handle) {
   worker.postMessage({ id, task, ...input });
 }
 
-function showProgress(name, share) {
-  $(`${name}-progress`).hidden = share >= 1;
-  $(`${name}-progress`).value = share;
-  $(`${name}-status`).textContent =
+function showProgress(share) {
+  $("review-progress").hidden = share >= 1;
+  $("review-progress").value = share;
+  $("review-status").textContent =
     share < 1 ? `Loading the model for the first time: ${percent(share)}` : "Starting the model";
 }
 
-function showProblem(name) {
-  $(`${name}-progress`).hidden = true;
-  $(`${name}-status`).textContent = "The model could not be loaded. Check your connection and try again.";
+function showProblem() {
+  $("review-progress").hidden = true;
+  $("review-status").textContent = "The model could not be loaded. Check your connection and try again.";
 }
 
 function bar(label, share) {
@@ -137,8 +137,8 @@ $("review-form").addEventListener("submit", (event) => {
   $("words").textContent = words.join(" ");
   $("review-status").textContent = "Reading";
   ask("analyse", { words, explained: Math.min(words.length, MAX_EXPLAINED_WORDS) }, (message) => {
-    if (message.step === "progress") showProgress("review", message.share);
-    if (message.step === "error") showProblem("review");
+    if (message.step === "progress") showProgress(message.share);
+    if (message.step === "error") showProblem();
     if (message.step === "words") showWords(words, message.importance, label);
     if (message.step === "answer") {
       label = message.label;
@@ -148,28 +148,9 @@ $("review-form").addEventListener("submit", (event) => {
   });
 });
 
-$("search-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  $("search-status").textContent = "Searching";
-  ask("search", { question: $("question").value }, (message) => {
-    if (message.step === "progress") showProgress("search", message.share);
-    if (message.step === "error") showProblem("search");
-    if (message.step === "found") {
-      $("search-status").textContent = "The five closest reviews";
-      $("found").replaceChildren(
-        ...message.reviews.map(({ text, stars }) =>
-          make("li", { className: "panel" }, make("p", { textContent: text }), starsLine(stars)),
-        ),
-      );
-    }
-  });
-});
-
-const starsLine = (stars) => make("p", { className: "quiet note", textContent: `${stars} of 5 stars from the buyer` });
-
 function showMistakes({ mistakes, reviews, wrong }) {
   $("fails-note").textContent = `The small model got ${wrong.toLocaleString("en")} of ${reviews.toLocaleString(
-    "en")} test reviews wrong. These are real ones, sorted into kinds after reading them.`;
+    "en")} test reviews wrong. These examples are made up. They show kinds of mistakes found in those reviews, and the model really gets each one wrong.`;
   $("mistakes").replaceChildren(
     ...mistakes.map((mistake) =>
       make(
@@ -179,7 +160,7 @@ function showMistakes({ mistakes, reviews, wrong }) {
         make("p", { textContent: mistake.text }),
         make("p", {
           className: "quiet note",
-          textContent: `Buyer: ${mistake.stars} of 5 stars, ${LABELS[mistake.label].toLowerCase()}. Model: ${LABELS[
+          textContent: `Made up as: ${mistake.stars} of 5 stars, ${LABELS[mistake.label].toLowerCase()}. Model: ${LABELS[
             mistake.predicted].toLowerCase()}, ${percent(mistake.probability)} sure.`,
         }),
         make("button", { className: "button is-soft", type: "button", textContent: "Try this one",

@@ -64,10 +64,14 @@ async function visit(browser, url, name, viewport) {
     assert.ok((await page.locator("#words .word").count()) > 0, "no words are highlighted");
   }
 
-  await page.fill("#question", "battery died quickly");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await page.locator("#found li").first().waitFor({ timeout: 120_000 });
-  assert.equal(await page.locator("#found li").count(), 5);
+  for (const example of anyAnswer ? [] : await page.locator("#mistakes li").all()) {
+    const shown = await example.locator(".note").textContent();
+    const [, meant, answered] = shown.match(/stars, (\w+)\. Model: (\w+)/);
+    assert.notEqual(answered, meant, shown);
+    await example.getByRole("button", { name: "Try this one" }).click();
+    await page.locator('#answer[data-ready="words"]').waitFor({ timeout: 60_000 });
+    assert.match((await page.locator("#sentiment-answer").textContent()).toLowerCase(), new RegExp(`answer: ${answered}`), shown);
+  }
 
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(sideways <= 0, `the page is ${sideways}px too wide on a ${name}`);

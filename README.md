@@ -63,14 +63,15 @@ encoder included.
 | Similar users | matrix factorisation | NDCG@10 0.0304 instead of 0.0241 | yes |
 | Review text in the ranking | similar users alone | no clear gain | no |
 | Fuzzy score in the ranking | similar users alone | best weight is 0 | no |
-| Review search by meaning | keyword search | right review in the top 10 for 75.4% instead of 52.5% | yes |
+| Review search by meaning | keyword search | right review in the top 10 for 75.4% instead of 52.5% | yes, but not in the demo |
 | Highlighted words | random words | removing them changes 50.4% of answers instead of 10.8% | yes |
 
 The fuzzy score explains a product. It does not predict better than the plain average of the stars.
 
 The 61 search questions were written after reading the reviews, not by shoppers. The lead of the search by
 meaning has a wide 95% range, 11 to 34 percentage points. On a computer without an NVIDIA card one question
-fewer is found, because of rounding.
+fewer is found, because of rounding. The demo has no search, because it would publish real Amazon reviews and
+their dataset states no license.
 
 ### Recommendations, tested in two ways
 
@@ -175,7 +176,7 @@ review. It uses the small model on a normal processor, sends nothing over the in
 up once:
 
 1. Install the packages: `npm.cmd ci --ignore-scripts --prefix demo`
-2. Download `demo-model.zip` (43 MB) from the [releases page](https://github.com/subbireddyv/review-rank/releases)
+2. Download `demo-model.zip` (21 MB) from the [releases page](https://github.com/subbireddyv/review-rank/releases)
    and unpack it into `dist/model`: `Expand-Archive demo-model.zip dist/model`. **The model is available after the
    first release.** Until then, make it yourself with the training commands under "Run it".
 

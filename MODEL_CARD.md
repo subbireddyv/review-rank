@@ -52,10 +52,10 @@ Showing how the project works, on English reviews of products like those it was 
 - Three-star reviews, which often read like praise or like a complaint.
 - Rhetorical questions and sarcasm.
 
-The demo shows real examples of these.
+The demo shows made-up examples of these, each of which the model really gets wrong.
 
 ## Data
 
 Amazon Electronics 5-core reviews, 1999 to 2014, collected by J. McAuley (UC San Diego). The reviews
-were written by people who chose to write one, and four out of five are positive. The demo contains 2,000
-short reviews without user names.
+were written by people who chose to write one, and four out of five are positive. The demo and the
+model package contain no reviews from this data.

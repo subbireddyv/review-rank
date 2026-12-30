@@ -21,17 +21,6 @@ class ClassifierForExport(nn.Module):
         return self.model.heads["sentiment"](summary), self.model.heads["helpfulness"](summary)
 
 
-class SearchForExport(nn.Module):
-    def __init__(self, encoder):
-        super().__init__()
-        self.encoder = encoder
-
-    def forward(self, input_ids, attention_mask):
-        words = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
-        summed = (words * attention_mask.unsqueeze(-1)).sum(dim=1)
-        return summed / summed.norm(dim=-1, keepdim=True)
-
-
 def export(module, path, outputs):
     ids = torch.ones(2, 16, dtype=torch.long)
     batch, words = torch.export.Dim("batch"), torch.export.Dim("words", max=512)

@@ -5,35 +5,43 @@
   "mistakes": [
     {
       "kind": "The stars do not match the text",
-      "review": "3efc18925dc2c7aa"
+      "text": "Easy to set up, clear picture and a very solid stand. Exactly what we needed for the kitchen.",
+      "stars": 1
     },
     {
       "kind": "Angry words, five stars",
-      "review": "cba840d6cdf75394"
+      "text": "Stupid me. I nearly returned this lamp because it was dead, and then I saw that it was not plugged in.",
+      "stars": 5
     },
     {
       "kind": "Complains about another product",
-      "review": "3a2d4c4c318e6f8f"
+      "text": "The keyboard that came with my computer was horrible. Keys stuck, letters were missing, and it broke in a month. Not this one.",
+      "stars": 5
     },
     {
       "kind": "Praises another product",
-      "review": "2bfb9a3324659963"
+      "text": "The older version of this mouse was perfect. It was comfortable, it lasted for years and I loved it. I wish they still made it.",
+      "stars": 1
     },
     {
       "kind": "A rhetorical question",
-      "review": "d1d8efc940f5671c"
+      "text": "Why would anyone waste money on the expensive brand? It does nothing that this one does not do.",
+      "stars": 5
     },
     {
       "kind": "Good and bad in one sentence",
-      "review": "e5c2019dfaea4ecc"
+      "text": "The case looks great but the zip came off after a week, which makes it hard to use.",
+      "stars": 2
     },
     {
       "kind": "A mild compliment",
-      "review": "b8a5eb69d21f67f3"
+      "text": "It is okay. It does what I need and nothing more, and that is enough for me.",
+      "stars": 4
     },
     {
       "kind": "Three stars that read like one",
-      "review": "236e53ac491e5dfc"
+      "text": "The left speaker went silent after ten days and the replacement did the same. Very disappointing.",
+      "stars": 3
     }
   ]
 }

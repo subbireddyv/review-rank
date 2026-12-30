@@ -22,16 +22,16 @@ export function decide(probabilities, offsets) {
   return values.indexOf(Math.max(...values));
 }
 
-class Encoder {
-  constructor(ort, tokenizer, session, maxTokens) {
-    Object.assign(this, { ort, tokenizer, session, maxTokens });
+export class Classifier {
+  constructor(ort, tokenizer, session, settings) {
+    Object.assign(this, { ort, tokenizer, session, settings });
   }
 
   tokens(text) {
     const ids = this.tokenizer.encode(text).ids;
-    if (ids.length <= this.maxTokens) return ids;
+    if (ids.length <= this.settings.max_tokens) return ids;
     // Keep the closing token, because the model always saw one in training.
-    return [...ids.slice(0, this.maxTokens - 1), ids[ids.length - 1]];
+    return [...ids.slice(0, this.settings.max_tokens - 1), ids[ids.length - 1]];
   }
 
   async run(texts) {
@@ -50,13 +50,6 @@ class Encoder {
       input_ids: new this.ort.Tensor("int64", ids, shape),
       attention_mask: new this.ort.Tensor("int64", mask, shape),
     });
-  }
-}
-
-export class Classifier extends Encoder {
-  constructor(ort, tokenizer, session, settings) {
-    super(ort, tokenizer, session, settings.max_tokens);
-    this.settings = settings;
   }
 
   /** Returns for each text the three calibrated probabilities, the answer and the helpfulness. */
@@ -85,27 +78,5 @@ export class Classifier extends Encoder {
       importance.push(...answers.map((answer) => probabilities[label] - answer.probabilities[label]));
     }
     return importance;
-  }
-}
-
-export class ReviewSearch extends Encoder {
-  /** `vectors` holds one row of 8-bit numbers per review. */
-  constructor(ort, tokenizer, session, reviews, vectors) {
-    super(ort, tokenizer, session, 128);
-    Object.assign(this, { reviews, vectors });
-  }
-
-  async find(question, count = 5) {
-    const output = await this.run([cleanText(question)]);
-    const query = output.vector.data;
-    const scores = this.reviews.map((_, r) => {
-      let dot = 0;
-      for (let i = 0; i < query.length; i++) dot += query[i] * this.vectors[r * query.length + i];
-      return dot / 127;
-    });
-    return scores
-      .map((score, r) => ({ score, ...this.reviews[r] }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, count);
   }
 }
