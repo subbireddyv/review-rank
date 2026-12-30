@@ -1,0 +1,93 @@
+{
+  "name": "distilbert_256_test",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "name": "distilbert_256",
+    "encoder": "distilbert-base-uncased",
+    "tasks": [
+      "sentiment"
+    ],
+    "max_len": 256,
+    "lstm": false,
+    "epochs": 2,
+    "batch_size": 32,
+    "learning_rate": 3e-05,
+    "test": true,
+    "temperature": 1.1251,
+    "offsets": [
+      1.0,
+      1.1,
+      0.0
+    ],
+    "validation_loss": [
+      {
+        "sentiment": 0.29743579030036926
+      },
+      {
+        "sentiment": 0.3046732544898987
+      }
+    ],
+    "training_seconds": 738,
+    "measured_on": "test"
+  },
+  "metrics": {
+    "sentiment": {
+      "reviews": 14971,
+      "accuracy": 0.8883,
+      "macro_f1": 0.6644,
+      "f1_per_class": {
+        "Negative": 0.7511,
+        "Neutral": 0.292,
+        "Positive": 0.9499
+      },
+      "auc": 0.9285,
+      "confusion_matrix": [
+        [
+          1230,
+          185,
+          283
+        ],
+        [
+          243,
+          265,
+          687
+        ],
+        [
+          104,
+          170,
+          11804
+        ]
+      ],
+      "with_offsets": {
+        "reviews": 14971,
+        "accuracy": 0.8737,
+        "macro_f1": 0.6945,
+        "f1_per_class": {
+          "Negative": 0.7457,
+          "Neutral": 0.3933,
+          "Positive": 0.9444
+        },
+        "auc": 0.9285,
+        "confusion_matrix": [
+          [
+            1243,
+            323,
+            132
+          ],
+          [
+            235,
+            519,
+            441
+          ],
+          [
+            158,
+            602,
+            11318
+          ]
+        ]
+      }
+    }
+  }
+}

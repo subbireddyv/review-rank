@@ -1,0 +1,78 @@
+{
+  "name": "distilbert_256_seeds",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "runs": [
+      "distilbert_256",
+      "distilbert_256_seed43",
+      "distilbert_256_seed44"
+    ],
+    "measured_on": "test"
+  },
+  "metrics": {
+    "most_likely_class": {
+      "accuracy": {
+        "mean": 0.8882,
+        "standard_deviation": 0.0004,
+        "values": [
+          0.8883,
+          0.8885,
+          0.8878
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.6532,
+        "standard_deviation": 0.01,
+        "values": [
+          0.6644,
+          0.6451,
+          0.6502
+        ]
+      },
+      "auc": {
+        "mean": 0.9285,
+        "standard_deviation": 0.0001,
+        "values": [
+          0.9285,
+          0.9285,
+          0.9286
+        ]
+      }
+    },
+    "with_offsets": {
+      "accuracy": {
+        "mean": 0.8714,
+        "standard_deviation": 0.0021,
+        "values": [
+          0.8737,
+          0.8695,
+          0.871
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.6969,
+        "standard_deviation": 0.0027,
+        "values": [
+          0.6945,
+          0.6965,
+          0.6998
+        ]
+      },
+      "auc": {
+        "mean": 0.9285,
+        "standard_deviation": 0.0001,
+        "values": [
+          0.9285,
+          0.9285,
+          0.9286
+        ]
+      }
+    }
+  }
+}

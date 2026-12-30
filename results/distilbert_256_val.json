@@ -14,7 +14,7 @@
     "epochs": 2,
     "batch_size": 32,
     "learning_rate": 3e-05,
-    "test": false,
+    "test": true,
     "temperature": 1.1251,
     "offsets": [
       1.0,
