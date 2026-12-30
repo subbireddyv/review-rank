@@ -26,7 +26,7 @@ def small_model(dataset, tiny_bert, monkeypatch):
     monkeypatch.setattr(config, "PROCESSED_PATH", os.path.join(config.DATA_DIR, "processed_small.csv"))
     finetune.main(["--encoder", str(tiny_bert), "--name", "small", "--tasks", "sentiment", "helpfulness",
                    "--epochs", "1", "--max-len", "32", "--test"])
-    preprocess(read_reviews(dataset)).to_pickle(os.path.join(config.DATA_DIR, "products.pkl"))
+    preprocess(read_reviews(dataset)).to_pickle(os.path.join(config.DATA_DIR, "products_electronics.pkl"))
     return "small"
 
 

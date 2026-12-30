@@ -9,8 +9,9 @@ import pandas as pd
 from sklearn.feature_extraction.text import CountVectorizer
 
 import config
+from compare_fuzzy import load_products
 from embeddings import embed
-from results_file import save_result
+from results_file import save_predictions, save_result
 
 QUESTIONS_PATH = os.path.join(config.BASE_DIR, "search", "questions.json")
 COLLECTION_SIZE = 5000
@@ -52,9 +53,13 @@ def rank_of(scores, target):
     return int((scores >= scores[target]).sum())
 
 
-def measure(search, questions, positions):
+def places(search, questions, positions):
+    """Where each question finds its review, 1 being the best."""
     scores = search.scores([q["question"] for q in questions])
-    ranks = np.array([rank_of(row, positions[q["review"]]) for row, q in zip(scores, questions)])
+    return np.array([rank_of(row, positions[q["review"]]) for row, q in zip(scores, questions)])
+
+
+def summary(ranks):
     return {
         "questions": len(ranks),
         "found_in_top_1": round(float((ranks <= 1).mean()), 4),
@@ -65,7 +70,7 @@ def measure(search, questions, positions):
 
 def load_collection(questions):
     """The reviews behind the questions, hidden among other reviews drawn at random."""
-    texts = pd.read_pickle(os.path.join(config.DATA_DIR, "products.pkl"))["text"].drop_duplicates()
+    texts = load_products()["text"].drop_duplicates()
     wanted = {q["review"] for q in questions}
     is_target = texts.map(review_id).isin(wanted)
     others = texts[~is_target]
@@ -80,10 +85,10 @@ def main():
         saved = json.load(f)
     questions = saved["questions"]
     texts, positions = load_collection(questions)
-    metrics = {
-        "keyword": measure(KeywordSearch(texts), questions, positions),
-        "meaning": measure(MeaningSearch(texts, cache="collection"), questions, positions),
-    }
+    ranks = {"keyword": places(KeywordSearch(texts), questions, positions),
+             "meaning": places(MeaningSearch(texts, cache="collection"), questions, positions)}
+    metrics = {name: summary(found) for name, found in ranks.items()}
+    save_predictions("review_search", **ranks)
     save_result("review_search", metrics, model=config.SEARCH_MODEL, seed=config.RANDOM_SEED,
                 settings={"collection": len(texts), "how_questions_were_made": saved["how_made"]})
     print(json.dumps(metrics, indent=2))

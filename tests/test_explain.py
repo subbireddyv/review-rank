@@ -18,6 +18,7 @@ def test_the_word_that_decides_gets_the_importance():
 
 def test_removing_important_words_changes_more_than_random_words():
     texts = [f"it came broken on day {i} and i sent it back to the shop" for i in range(30)]
-    result = check_explanations(texts, counts_bad_words)
+    result, answers_changed = check_explanations(texts, counts_bad_words)
     assert result["answers_changed_without_important_words"] == 1.0
     assert result["answers_changed_without_random_words"] < 0.5
+    assert answers_changed["important_words"].all()

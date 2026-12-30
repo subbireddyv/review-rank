@@ -1,12 +1,20 @@
 {
   "name": "explanations_shared_256",
   "model": "shared_256",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "seed": 42,
   "settings": {
     "method": "remove one word at a time",
     "share_removed": 0.1,
     "measured_on": "validation reviews of 10 to 60 words, equal labels"
+  },
+  "versions": {
+    "python": "3.15.3",
+    "numpy": "2.6.0",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "torch": "2.16.0+cu132",
+    "transformers": "5.27.1"
   },
   "metrics": {
     "reviews": 399,

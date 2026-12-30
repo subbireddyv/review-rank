@@ -1,6 +1,6 @@
 import numpy as np
 
-from review_search import KeywordSearch, measure, rank_of, review_id
+from review_search import KeywordSearch, places, rank_of, review_id, summary
 
 TEXTS = ["the battery died after two weeks", "sharp screen and good sound", "battery lasts all day",
          "cable is too short"]
@@ -17,7 +17,7 @@ def test_ties_count_against_the_search():
     assert rank_of(np.zeros(4), 1) == 4
 
 
-def test_measure_uses_the_place_of_the_right_review():
+def test_summary_uses_the_place_of_the_right_review():
     questions = [{"question": "short cable", "review": review_id(TEXTS[3])}]
     positions = {review_id(text): i for i, text in enumerate(TEXTS)}
-    assert measure(KeywordSearch(TEXTS), questions, positions)["found_in_top_1"] == 1.0
+    assert summary(places(KeywordSearch(TEXTS), questions, positions))["found_in_top_1"] == 1.0

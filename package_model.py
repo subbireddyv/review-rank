@@ -6,10 +6,10 @@ import os
 import shutil
 
 import numpy as np
-import pandas as pd
 from transformers import AutoModel, AutoTokenizer
 
 import config
+from compare_fuzzy import load_products
 from data_loader import prepare_data
 from decision import decide
 from embeddings import embed
@@ -60,7 +60,7 @@ def pack_search(reviews):
 
 def searchable_reviews():
     texts, _ = load_collection([])
-    products = pd.read_pickle(os.path.join(config.DATA_DIR, "products.pkl")).drop_duplicates("text")
+    products = load_products().drop_duplicates("text")
     reviews = products.set_index("text").loc[texts].reset_index()
     return reviews[reviews["text"].str.len() <= LONGEST_SHOWN].head(SEARCHABLE_REVIEWS)
 

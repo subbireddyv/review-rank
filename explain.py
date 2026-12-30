@@ -13,7 +13,7 @@ import config
 from data_loader import prepare_data
 from decision import softmax
 from finetune import TaskData, predict_logits
-from results_file import save_result
+from results_file import save_predictions, save_result
 from scoring import load_finetuned
 from train import get_device
 
@@ -49,13 +49,13 @@ def check_explanations(texts, probabilities_of, seed=config.RANDOM_SEED):
         random_removed.append(without(words, rng.permutation(len(words))[:count]))
     rows = np.arange(len(texts))
     before = probabilities_of(original)[rows, predictions]
-    result = {"reviews": len(texts)}
+    result, answers_changed = {"reviews": len(texts)}, {}
     for name, changed in (("important_words", top_removed), ("random_words", random_removed)):
         after = probabilities_of(changed)
         result[f"average_drop_without_{name}"] = round(float((before - after[rows, predictions]).mean()), 4)
-        result[f"answers_changed_without_{name}"] = round(
-            float((after.argmax(axis=1) != predictions).mean()), 4)
-    return result
+        answers_changed[name] = after.argmax(axis=1) != predictions
+        result[f"answers_changed_without_{name}"] = round(float(answers_changed[name].mean()), 4)
+    return result, answers_changed
 
 
 def model_probabilities(name):
@@ -77,7 +77,8 @@ def main(argv=None):
     short = val_df[val_df["text"].str.split().str.len().between(10, MAX_WORDS)]
     # As many of each label, because removing words rarely changes a clearly positive review.
     texts = short.groupby("label").sample(REVIEWS // 3, random_state=config.RANDOM_SEED)["text"].tolist()
-    metrics = check_explanations(texts, model_probabilities(args.sentiment))
+    metrics, answers_changed = check_explanations(texts, model_probabilities(args.sentiment))
+    save_predictions(f"explanations_{args.sentiment}", **answers_changed)
     save_result(f"explanations_{args.sentiment}", metrics, model=args.sentiment, seed=config.RANDOM_SEED,
                 settings={"method": "remove one word at a time", "share_removed": SHARE_REMOVED,
                           "measured_on": "validation reviews of 10 to 60 words, equal labels"})
