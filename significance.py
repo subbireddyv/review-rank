@@ -10,6 +10,8 @@ import config
 from decision import macro_f1
 
 REPEATS = 10_000
+# Many runs give many different answer patterns, and one row of counts per draw needs memory.
+DRAWS_AT_ONCE = 500
 
 
 def f1_draws(labels, runs, repeats=REPEATS, seed=config.RANDOM_SEED):
@@ -17,16 +19,21 @@ def f1_draws(labels, runs, repeats=REPEATS, seed=config.RANDOM_SEED):
     answers = np.column_stack([labels, *runs]).astype(np.int8)
     # Reviews with the same label and the same answers are interchangeable, so only their number is drawn.
     patterns, counts = np.unique(answers, axis=0, return_counts=True)
-    drawn = np.random.default_rng(seed).multinomial(len(labels), counts / len(labels), size=repeats)
-    columns = []
-    for run in range(1, patterns.shape[1]):
-        f1 = np.zeros(repeats)
-        for label in range(config.NUM_CLASSES):
-            actual, predicted = patterns[:, 0] == label, patterns[:, run] == label
-            both = drawn[:, actual & predicted].sum(axis=1)
-            f1 += 2 * both / np.maximum(drawn[:, actual].sum(axis=1) + drawn[:, predicted].sum(axis=1), 1)
-        columns.append(f1 / config.NUM_CLASSES)
-    return np.column_stack(columns)
+    rng, parts = np.random.default_rng(seed), []
+    for start in range(0, repeats, DRAWS_AT_ONCE):
+        drawn = rng.multinomial(len(labels), counts / len(labels), size=min(DRAWS_AT_ONCE, repeats - start))
+        parts.append(np.column_stack([_f1(patterns, drawn, run) for run in range(1, patterns.shape[1])]))
+    return np.concatenate(parts)
+
+
+def _f1(patterns, drawn, run):
+    """Macro F1 of one run for every row of `drawn`."""
+    f1 = np.zeros(len(drawn))
+    for label in range(config.NUM_CLASSES):
+        actual, predicted = patterns[:, 0] == label, patterns[:, run] == label
+        both = drawn[:, actual & predicted].sum(axis=1)
+        f1 += 2 * both / np.maximum(drawn[:, actual].sum(axis=1) + drawn[:, predicted].sum(axis=1), 1)
+    return f1 / config.NUM_CLASSES
 
 
 def draw_runs(draws, seed):
