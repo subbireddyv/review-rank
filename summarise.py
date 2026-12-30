@@ -64,7 +64,19 @@ def compare_lstm(repeats=1000):
     return metrics
 
 
+def count_reviews():
+    """Reviews and label shares in each part of the sentiment data."""
+    metrics = {}
+    for part, df in zip(("training", "validation", "test"), prepare_data()):
+        shares = df["label"].value_counts(normalize=True).sort_index().round(4)
+        metrics[part] = {"reviews": len(df), "negative_neutral_positive": shares.tolist()}
+    save_result("dataset", metrics, model=None, seed=config.RANDOM_SEED,
+                settings={"rows_read": config.MAX_SAMPLES})
+    return metrics
+
+
 if __name__ == "__main__":
+    print(count_reviews())
     print(compare_lstm())
     for model in ("distilbert_256", "shared_256"):
         print(model, average_seeds(model))

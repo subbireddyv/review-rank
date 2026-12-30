@@ -1,0 +1,35 @@
+{
+  "name": "dataset",
+  "model": null,
+  "date": "2026-12-29",
+  "seed": 42,
+  "settings": {
+    "rows_read": 100000
+  },
+  "metrics": {
+    "training": {
+      "reviews": 69634,
+      "negative_neutral_positive": [
+        0.1134,
+        0.0798,
+        0.8068
+      ]
+    },
+    "validation": {
+      "reviews": 14970,
+      "negative_neutral_positive": [
+        0.1134,
+        0.0798,
+        0.8068
+      ]
+    },
+    "test": {
+      "reviews": 14971,
+      "negative_neutral_positive": [
+        0.1134,
+        0.0798,
+        0.8068
+      ]
+    }
+  }
+}

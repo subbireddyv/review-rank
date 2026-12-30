@@ -1,0 +1,102 @@
+{
+  "name": "shared_256_seed43_test",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": 43,
+  "settings": {
+    "name": "shared_256_seed43",
+    "encoder": "distilbert-base-uncased",
+    "tasks": [
+      "sentiment",
+      "helpfulness"
+    ],
+    "max_len": 256,
+    "lstm": false,
+    "epochs": 2,
+    "batch_size": 32,
+    "learning_rate": 3e-05,
+    "test": true,
+    "temperature": 1.408,
+    "offsets": [
+      0.9,
+      1.0,
+      0.0
+    ],
+    "validation_loss": [
+      {
+        "sentiment": 0.30403250455856323,
+        "helpfulness": 0.4839025139808655
+      },
+      {
+        "sentiment": 0.3075747489929199,
+        "helpfulness": 0.47919243574142456
+      }
+    ],
+    "training_seconds": 3555,
+    "measured_on": "test"
+  },
+  "metrics": {
+    "sentiment": {
+      "reviews": 14971,
+      "accuracy": 0.8923,
+      "macro_f1": 0.6879,
+      "f1_per_class": {
+        "Negative": 0.7665,
+        "Neutral": 0.3437,
+        "Positive": 0.9534
+      },
+      "auc": 0.9344,
+      "confusion_matrix": [
+        [
+          1308,
+          181,
+          209
+        ],
+        [
+          287,
+          336,
+          572
+        ],
+        [
+          120,
+          243,
+          11715
+        ]
+      ],
+      "with_offsets": {
+        "reviews": 14971,
+        "accuracy": 0.8776,
+        "macro_f1": 0.7049,
+        "f1_per_class": {
+          "Negative": 0.771,
+          "Neutral": 0.3974,
+          "Positive": 0.9463
+        },
+        "auc": 0.9344,
+        "confusion_matrix": [
+          [
+            1313,
+            277,
+            108
+          ],
+          [
+            274,
+            529,
+            392
+          ],
+          [
+            121,
+            661,
+            11296
+          ]
+        ]
+      }
+    },
+    "helpfulness": {
+      "reviews": 9000,
+      "mean_absolute_error": 0.155,
+      "root_mean_squared_error": 0.2132,
+      "rank_correlation": 0.4998
+    }
+  }
+}

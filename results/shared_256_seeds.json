@@ -1,0 +1,98 @@
+{
+  "name": "shared_256_seeds",
+  "model": "distilbert-base-uncased",
+  "date": "2026-12-29",
+  "seed": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "runs": [
+      "shared_256",
+      "shared_256_seed43",
+      "shared_256_seed44"
+    ],
+    "measured_on": "test"
+  },
+  "metrics": {
+    "most_likely_class": {
+      "accuracy": {
+        "mean": 0.8915,
+        "standard_deviation": 0.0023,
+        "values": [
+          0.8933,
+          0.8923,
+          0.889
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.6822,
+        "standard_deviation": 0.0226,
+        "values": [
+          0.7014,
+          0.6879,
+          0.6573
+        ]
+      },
+      "auc": {
+        "mean": 0.9332,
+        "standard_deviation": 0.0031,
+        "values": [
+          0.9355,
+          0.9344,
+          0.9296
+        ]
+      }
+    },
+    "with_offsets": {
+      "accuracy": {
+        "mean": 0.8766,
+        "standard_deviation": 0.0044,
+        "values": [
+          0.8804,
+          0.8776,
+          0.8718
+        ]
+      },
+      "macro_f1": {
+        "mean": 0.7053,
+        "standard_deviation": 0.0081,
+        "values": [
+          0.7136,
+          0.7049,
+          0.6974
+        ]
+      },
+      "auc": {
+        "mean": 0.9332,
+        "standard_deviation": 0.0031,
+        "values": [
+          0.9355,
+          0.9344,
+          0.9296
+        ]
+      }
+    },
+    "helpfulness": {
+      "mean_absolute_error": {
+        "mean": 0.1568,
+        "standard_deviation": 0.0038,
+        "values": [
+          0.1543,
+          0.155,
+          0.1612
+        ]
+      },
+      "rank_correlation": {
+        "mean": 0.496,
+        "standard_deviation": 0.0112,
+        "values": [
+          0.5047,
+          0.4998,
+          0.4834
+        ]
+      }
+    }
+  }
+}
