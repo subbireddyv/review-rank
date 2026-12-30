@@ -173,7 +173,7 @@ This builds `demo/site` and tests it in Chrome at phone and laptop size.
   damaged model with a macro F1 of 0.437 was blocked.
 - `release.yml` runs for a tag such as `v1.0.0`: model check, release, demo, then one prediction on the live page.
   To roll back, run it by hand with an older tag.
-- `weekly.yml` checks the live demo and known vulnerable packages.
+- `weekly.yml` checks the live demo and known vulnerable packages. Until the demo is live it only runs by hand.
 
 ## Known limits
 
