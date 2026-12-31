@@ -10,9 +10,9 @@ more training time and brings no clear gain over a single simple layer, so it wa
 the recommender, a demo that runs in the browser, and the CI that tests every push and blocks a worse model before a
 release.
 
-![A made-up review is typed into the demo page. The page shows a score of 1.1 out of 10, the sentiment, the words that decided it and the fuzzy rules used.](docs/demo.gif)
+![A made-up review is typed into the demo page. A paper receipt prints next to it with the sentiment, the fuzzy rules used, a score of 1.1 out of 10 and the predicted helpfulness. Below it, the words that decided the answer are marked in yellow and lilac.](docs/demo.gif)
 
-*The demo page, recorded on a laptop at real speed with a made-up review.*
+*The demo page prints a receipt for a made-up review, recorded on a laptop at real speed.*
 
 **Live demo:** [subbireddyv.github.io/review-rank](https://subbireddyv.github.io/review-rank/)
 
@@ -262,7 +262,8 @@ UTF-8. The model reads the first 128 tokens of a review, about 95 words, and kno
 - `model-check.yml` measures the packaged model on 2,000 fixed test reviews and blocks it if it is worse than
   TF-IDF or the released model. The limits are in [`model_check.json`](model_check.json). A deliberately
   damaged model with a macro F1 of 0.437 was blocked.
-- `release.yml` runs for a tag such as `v1.0.0`: model check, release, demo, then one prediction on the live page.
+- `release.yml` runs for a tag such as `v1.0.0`: model check, release, demo, then the page test again
+  on the live page.
   To roll back, run it by hand with an older tag.
 - `weekly.yml` checks the live demo and known vulnerable packages.
 
@@ -282,5 +283,6 @@ not published here, because Yelp's terms ask for approval first.
 ## License
 
 The code is under the [MIT License](LICENSE). The license does not cover the datasets: they belong to their
-owners and have their own terms, listed in [`DATA.md`](DATA.md). The fonts of the demo have
-[their own license](demo/public/fonts/geist-LICENSE.txt).
+owners and have their own terms, listed in [`DATA.md`](DATA.md). The fonts of the demo,
+[Schibsted Grotesk](demo/public/fonts/schibsted-grotesk-LICENSE.txt) and
+[Martian Mono](demo/public/fonts/martian-mono-LICENSE.txt), are under the SIL Open Font License.
