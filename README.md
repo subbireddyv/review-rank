@@ -229,7 +229,7 @@ UTF-8. The model reads the first 128 tokens of a review, about 95 words, and kno
   damaged model with a macro F1 of 0.437 was blocked.
 - `release.yml` runs for a tag such as `v1.0.0`: model check, release, demo, then one prediction on the live page.
   To roll back, run it by hand with an older tag.
-- `weekly.yml` checks the live demo and known vulnerable packages. Until the demo is live it only runs by hand.
+- `weekly.yml` checks the live demo and known vulnerable packages.
 
 ## Known limits
 

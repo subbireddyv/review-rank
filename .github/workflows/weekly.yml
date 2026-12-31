@@ -1,10 +1,8 @@
 name: Weekly
 
-# The weekly run is off until the demo is live, because there is no page to check yet.
-# To turn it on, remove the "#" from the next two lines that start with it.
 on:
-  # schedule:
-  #   - cron: "17 6 * * 1"
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
