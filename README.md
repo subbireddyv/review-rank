@@ -94,6 +94,19 @@ meaning has a wide 95% range, 11 to 34 percentage points. On a computer without 
 fewer is found, because of rounding. The demo has no search, because it would publish real Amazon reviews and
 their dataset states no license.
 
+### Problems and fixes
+
+| Problem | Fix | Result |
+|---|---|---|
+| The first version, a frozen BERT with an LSTM, did worse than TF-IDF. Trained again, it reached 61.6% accuracy and a macro F1 of 0.516, against 85.2% and 0.650 | Fine-tune DistilBERT | 87.7% accuracy and a macro F1 of 0.705, average of three runs |
+| The LSTM of the first version got one summary vector per review, so it had no sequence of words to read | Give it the vector of every word, and compare it with a linear layer and with a dense network of about the same size | On the fine-tuned model, no clear gain over the linear layer. It was removed |
+| Some training reviews were copies of validation or test reviews, or of each other | Remove these copies from the training reviews | 69,634 training reviews are left |
+| About 81% of the reviews are positive, so models answered "neutral" too rarely: TF-IDF only 159 times for 1,195 neutral test reviews | Judge by macro F1, and add offsets chosen on validation reviews | Macro F1 rises from 0.566 to 0.650 for TF-IDF and from 0.682 to 0.705 for DistilBERT. Accuracy falls by less than 1.5 points for both |
+| The first ranking test always gave 0. It left out the products a user had already reviewed, but only those counted as right | Hold out later reviews of each user, and count the products they liked there | The methods can be compared: NDCG@10 from 0.0046 to 0.0312 |
+| That test lets a method learn from later reviews of other users | A second test with one cut-off date for everybody | The lead of similar users over the most popular products falls from 0.0159 to 0.0033 and is no longer clear |
+| Predicting 128 long reviews at once did not fit into 4 GB of graphics memory | Limit each prediction batch by its number of tokens, not of reviews | Reviews of up to 256 tokens fit on the same card |
+| Python crashed on exit after an LSTM with built-in dropout had run on an NVIDIA card under Windows | Build the LSTM one layer at a time, with separate dropout between the layers | Python ends normally |
+
 ### Recommendations, tested in two ways
 
 | Method, NDCG@10 | Latest reviews of each user held out | Everything after one date held out |
@@ -144,7 +157,30 @@ Comparing simple and complex models is not new, and neither are the methods used
 
 ## Run it
 
-Python 3.15 and Node 26. On Windows, in PowerShell:
+The steps are for Windows and PowerShell. On a new computer, install these programs first, then open a new PowerShell
+window:
+
+- [Python 3.15](https://www.python.org/downloads/)
+- [Node 26](https://nodejs.org/en/download), for the demo and for scoring your own reviews
+- [Git](https://git-scm.com/downloads)
+- An [NVIDIA driver](https://www.nvidia.com/en-us/drivers/), only to train on an NVIDIA GPU
+
+Get the code:
+
+```powershell
+git clone https://github.com/subbireddyv/review-rank.git
+cd review-rank
+```
+
+The datasets and the trained weights are not in the repository:
+
+- **No download needed:** the tests and `rebuild.py` work without them.
+- **Datasets:** `main.py` downloads the Electronics reviews, so run it first. `other_data.py`, `heads.py` and
+  `compare_fuzzy.py --dataset home` download the other Amazon reviews they need. All files go to `data/`.
+- **Trained weights:** `main.py` and `finetune.py` make them and save them in `models/`. The small model is also ready
+  to download, see [Score your own reviews](#score-your-own-reviews).
+
+Set up Python and run the tests:
 
 ```powershell
 python -m venv venv
