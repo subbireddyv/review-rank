@@ -14,7 +14,7 @@ release.
 
 *The demo page, recorded on a laptop at real speed with a made-up review.*
 
-**Live demo:** coming soon
+**Live demo:** [subbireddyv.github.io/review-rank](https://subbireddyv.github.io/review-rank/)
 
 **Read more:** [report (Word)](docs/ReviewRank-Report.docx) · [slides (PowerPoint)](docs/ReviewRank-Slides.pptx) · [model card](MODEL_CARD.md) · [all results with 95% ranges](docs/results.md)
 
@@ -198,8 +198,7 @@ up once:
 
 1. Install the packages: `npm.cmd ci --ignore-scripts --prefix demo`
 2. Download `demo-model.zip` (21 MB) from the [releases page](https://github.com/subbireddyv/review-rank/releases)
-   and unpack it into `dist/model`: `Expand-Archive demo-model.zip dist/model`. **The model is available after the
-   first release.** Until then, make it yourself with the training commands under "Run it".
+   and unpack it into `dist/model`: `Expand-Archive demo-model.zip dist/model`.
 
 Then name the file, the new file and the column that holds the text:
 
